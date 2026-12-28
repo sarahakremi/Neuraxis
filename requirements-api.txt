@@ -1,0 +1,9 @@
+# light environment for the Docker image (serving only)
+# same versions as requirements.txt so the saved model loads correctly
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+joblib==1.4.2
+PyYAML==6.0.2
+fastapi==0.115.0
+uvicorn==0.30.6

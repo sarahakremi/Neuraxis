@@ -1,0 +1,10 @@
+.git
+.github
+mlruns
+reports
+tests
+models/candidate
+models/archive
+*.ipynb
+.ipynb_checkpoints
+__pycache__

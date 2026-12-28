@@ -1,0 +1,45 @@
+# ============================================================
+#  Neuraxis - Breast cancer ANN - MLOps pipeline configuration
+#  Change the parameters here, not in the code.
+# ============================================================
+project: neuraxis-breast-cancer
+seed: 42
+
+data:                            # protocol A of the project (same split as the article)
+  test_size: 0.15                # 15 % test
+  val_size: 0.15                 # 15 % validation (early stopping + screening threshold)
+
+model:                           # final model of the Modeling phase
+  log_transform: true            # log(1 + x) before the standardization
+  n_ann: 3                       # ensemble of 3 ANNs (different initial weights)
+  rule: max                      # prudence rule: malignant if at least one ANN says so
+  hidden_layer_sizes: [15]       # 1 hidden layer, 15 neurons (as in the article)
+  activation: logistic           # sigmoid
+  learning_rate_init: 0.1        # gradient descent (SGD)
+  alpha: 0.0001                  # L2 regularization
+  patience: 50                   # early stopping on the VALIDATION LOSS (like MATLAB)
+  max_epochs: 1000
+
+decision:
+  threshold: 0.5                 # balanced mode
+  screening_target_recall: 0.991 # screening mode: threshold chosen on validation (DSO3)
+  uncertainty_zone: [0.3, 0.7]   # "uncertain -> to be reviewed by the cytopathologist"
+
+evaluation:
+  n_runs: 10                     # the candidate is evaluated on several initial weights (robustness)
+
+quality_gate:                    # a model is promoted only if it passes all these (DSO1-DSO3)
+  min_accuracy: 0.988            # mean over the runs: at least the article (98.8 %)
+  min_recall: 0.98               # balanced mode
+  min_specificity: 0.98
+  min_screening_recall: 0.991    # screening mode (DSO3)
+  tolerance_vs_production: 0.002 # candidate can't be worse than production by more than this
+
+monitoring:
+  max_mean_shift: 0.5            # |mean_new - mean_ref| / std_ref above this = drift
+  max_out_of_range_rate: 0.05    # share of values outside the training [min, max]
+  max_drifted_features: 3        # more drifted features than this -> retraining needed
+
+paths:
+  models_dir: models
+  reports_dir: reports
