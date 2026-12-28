@@ -1,0 +1,1782 @@
+\documentclass[11pt,a4paper]{report}
+
+% ============== PACKAGES ==============
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[font=small,labelfont={bf,color=navy}]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\graphicspath{{figures/}}
+
+% ============== PAGE SETUP ==============
+\geometry{margin=2.5cm}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\definecolor{navy}{RGB}{27,55,91}
+\definecolor{accent}{RGB}{180,40,55}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=navy,
+    citecolor=navy
+}
+
+% ============== TITLES ==============
+\titleformat{\chapter}
+{\Huge\bfseries\color{navy}}
+{\thechapter.}{15pt}{}
+
+\titleformat{\section}
+{\Large\bfseries\color{navy}}
+{\thesection}{1em}{}
+
+\titleformat{\subsection}
+{\large\bfseries\color{accent}}
+{\thesubsection}{1em}{}
+
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+% ============== HEADER ==============
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Advanced Machine Learning}
+\fancyhead[R]{\small ESPRIT}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+% ============== COVER PAGE ==============
+\begin{titlepage}
+\centering
+
+\vspace*{1cm}
+
+{\Large\bfseries ESPRIT}\\
+{\large School of Engineering}
+
+\vspace{2cm}
+
+{\color{accent}\rule{\textwidth}{1.5pt}}
+
+\vspace{0.7cm}
+
+{\Huge\bfseries\color{navy}
+ADVANCED MACHINE LEARNING
+}
+
+\vspace{0.5cm}
+
+{\LARGE PROJECT REPORT}
+
+\vspace{1cm}
+
+{\LARGE\bfseries
+Breast Cancer Classification\\
+Using Artificial Neural Networks
+}
+
+\vspace{0.5cm}
+
+{\large
+Improving ANN Classification Accuracy\\
+Based on the Taguchi Method
+}
+
+\vspace{0.7cm}
+
+{\color{accent}\rule{\textwidth}{1.5pt}}
+
+\vspace{1.8cm}
+
+\begin{tabular}{rl}
+\textbf{Prepared by:} & Student Name(s) \\[0.4cm]
+\textbf{Supervised by:} & Professor Name \\[0.4cm]
+\textbf{Methodology:} & TDSP \\
+\end{tabular}
+
+\vfill
+
+{\large Academic Year 2026--2027}
+
+\end{titlepage}
+
+% ============== TABLE OF CONTENTS ==============
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+
+\pagenumbering{arabic}
+
+% ============== CHAPTER 1 ==============
+\chapter{Business Understanding}
+
+% ============== PROJECT CONTEXT ==============
+\section{Project Context}
+
+Breast cancer is the most frequently diagnosed
+cancer among women worldwide, and early, reliable
+diagnosis strongly influences treatment and outcomes.
+
+This project takes place in the context of the
+\textbf{pathology department of a university hospital}.
+The department receives daily fine-needle aspiration
+(FNA) samples of breast masses. Cytopathologists examine
+the cell nuclei under the microscope to decide whether
+a lesion is benign or malignant.
+
+The department faces three challenges:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+    \item \textbf{High workload:} a growing number of
+    samples must be assessed quickly.
+    \item \textbf{Difficult cases:} some benign and
+    malignant lesions look similar, which creates
+    diagnostic uncertainty.
+    \item \textbf{Clinical risk:} a missed malignant
+    tumor delays treatment, while a false alarm leads
+    to unnecessary anxiety and investigations.
+\end{itemize}
+
+To support its specialists, the department wishes to
+develop a \textbf{decision-support tool} that first
+matches the best published approach, then improves it,
+with particular attention to missed malignant tumors.
+The tool must also remain reliable for patients from
+other partner centers.
+
+The tool is intended to assist cytopathologists,
+not to replace their diagnosis: the final medical
+decision always remains with the physician.
+
+% ============== METHODOLOGY ==============
+\section{Methodology: Team Data Science Process}
+
+The reference article does not adopt an explicit
+data science project methodology. The project
+therefore follows the \textbf{Team Data Science
+Process (TDSP)}~\cite{tdsp}, an iterative life cycle
+made of five phases (Figure~\ref{fig:tdsp}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    phase/.style={circle, draw=none, fill=#1, text=white,
+                  font=\small\bfseries, align=center,
+                  minimum size=2.6cm, inner sep=1pt},
+    arr/.style={{Latex[length=2.5mm]}-{Latex[length=2.5mm]},
+                line width=1.2pt, color=navy!70},
+    one/.style={-{Latex[length=2.5mm]}, line width=1.2pt, color=navy!70},
+    endpt/.style={circle, fill=#1, text=white, font=\small\bfseries,
+                  minimum size=1.2cm}
+]
+\node[phase=accent!85!orange]   (bu) at (0, 2.6)  {Business\\Understanding};
+\node[phase=navy!80]            (da) at (3.4, 0)  {Data\\Acquisition \&\\Understanding};
+\node[phase=violet!75!navy]     (mo) at (-3.4, 0) {Modeling};
+\node[phase=navy]               (de) at (0, -2.6) {Deployment};
+\node[endpt=green!40!black]     (st) at (-3.4, 2.6) {Start};
+\node[endpt=accent]             (en) at (5.6, -2.6) {End};
+
+\draw[one] (st) -- (bu);
+\draw[arr] (bu) -- (da);
+\draw[arr] (bu) -- (mo);
+\draw[arr] (mo) -- (da);
+\draw[arr] (mo) -- (de);
+\draw[arr] (da) -- (de);
+\draw[one] (de) -- node[below, font=\small, text=black,
+           align=center] {Customer\\Acceptance} (en);
+\end{tikzpicture}
+\caption{TDSP life cycle followed in this project (adapted from~\cite{tdsp})}
+\label{fig:tdsp}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{TDSP phases applied to the project}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Phase} & \textbf{Main activities} \\
+\midrule
+Business Understanding & Context, state of the art, Business
+and Data Science Objectives \\
+Data Acquisition \& Understanding & Data source, pipeline,
+environment, wrangling, exploration and cleaning of WDBC \\
+Modeling & Feature engineering (log transform, class balancing,
+data generation), ANN training and optimization (Taguchi,
+ensembles), robustness check, evaluation, explainability \\
+Deployment & Automated MLOps pipeline, REST API, Docker,
+monitoring \\
+Customer Acceptance & Validation of the results against the
+Business Objectives \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The phases are iterative: findings in one phase can
+lead back to a previous phase.
+
+
+% ============== STATE OF THE ART ==============
+\section{State of the Art}
+
+\subsection{Medical Context}
+
+Breast cancer is a major public health concern.
+Accurate differentiation between benign
+(non-cancerous) and malignant (cancerous)
+breast tumors is essential for appropriate
+medical management.
+
+Breast lesion assessment involves clinical
+examination, medical imaging, and, when
+indicated, pathological analysis of tissue
+samples.
+
+Despite medical advances, the distinction
+between certain benign and malignant lesions
+remains challenging.
+
+\subsection{Business Problems}
+
+The main medical challenges are:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+    \item \textbf{Diagnostic uncertainty:}
+    Difficulty distinguishing certain
+    benign and malignant lesions.
+
+    \item \textbf{Missed malignant tumors:}
+    Failure to identify cancerous lesions
+    may delay appropriate medical care.
+
+    \item \textbf{Incorrect malignant assessments:}
+    Benign lesions considered malignant
+    may lead to unnecessary anxiety
+    and additional investigations.
+
+    \item \textbf{Complex cellular analysis:}
+    Interpreting multiple cellular
+    characteristics requires careful
+    and consistent evaluation.
+
+    \item \textbf{Assessment reliability:}
+    Healthcare professionals need
+    dependable information to support
+    medical decisions.
+\end{itemize}
+
+\subsection{Evolution of Scientific Solutions}
+
+Scientific research has explored several
+approaches to improve breast tumor classification:
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+
+    \item \textbf{Traditional statistical
+    and Machine Learning methods:}
+    Classification algorithms such as
+    Decision Trees and Support Vector
+    Machines analyze numerical features
+    to distinguish tumor categories.
+
+    \item \textbf{Artificial Neural Networks:}
+    ANNs learn complex and non-linear
+    relationships between cellular
+    characteristics.
+
+    \item \textbf{Optimization techniques:}
+    Methods such as Taguchi optimization
+    improve network configurations
+    and classification performance.
+
+    \item \textbf{Robust evaluation:}
+    Cross-validation and independent
+    testing assess the reliability
+    and generalization of models.
+
+\end{enumerate}
+
+\subsection{Reference Scientific Article}
+
+This project is based on the study:
+
+\textit{Artificial Neural Network with Taguchi
+Method for Robust Classification Model to
+Improve Classification Accuracy of Breast Cancer}
+(Rahman et al., 2021)~\cite{rahman2021}.
+
+The authors used the Wisconsin Diagnostic
+Breast Cancer (WDBC) dataset, containing
+569 observations, 30 numerical features,
+and two classes: benign and malignant.
+
+The proposed approach combined an Artificial
+Neural Network with the Taguchi method
+to optimize its hidden-layer architecture.
+
+The selected network contained one hidden
+layer with 15 neurons.
+
+The study reported the following test performance:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item Classification accuracy: \textbf{98.8\%}.
+    \item Sensitivity (malignant-class Recall): \textbf{99.1\%}.
+    \item Specificity: \textbf{98.4\%}.
+    \item Mean 10-fold cross-validation
+    test accuracy: \textbf{98.7\%}.
+\end{itemize}
+
+These values serve as the reference for our
+Data Science Objectives.
+
+\subsection{Limitations of the Reference Article}
+
+Although the reference model achieved
+high classification performance,
+several improvement opportunities remain:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+
+    \item \textbf{L1 -- Accuracy improvement:}
+    The reported accuracy of 98.8\%
+    leaves room for further improvement.
+
+    \item \textbf{L2 -- Architecture optimization:}
+    The optimization focused on selecting
+    hidden neurons in a single hidden layer.
+    Other configurations can be explored.
+
+    \item \textbf{L3 -- Limited external validation:}
+    Performance on WDBC does not establish
+    generalization to independent
+    clinical populations.
+
+    \item \textbf{L4 -- Clinically important errors:}
+    High accuracy does not eliminate
+    false negatives, where malignant
+    tumors are classified as benign.
+
+    \item \textbf{L5 -- Reproducibility:}
+    Performance improvements should
+    be demonstrated under comparable
+    and reproducible evaluation conditions.
+
+\end{itemize}
+
+These limitations represent our critical
+analysis and potential research directions,
+rather than weaknesses explicitly
+acknowledged by the authors.
+
+% ============== BUSINESS OBJECTIVES ==============
+% Start Business Objectives on a new page
+\clearpage
+
+\section{Business Objectives}
+
+\begin{itemize}[leftmargin=*,itemsep=6pt]
+
+    \item \textbf{BO1:}
+    Establish the reliability of the current breast
+    tumor assessment approach.
+
+    \item \textbf{BO2:}
+    Improve the correct distinction between benign
+    and malignant tumors.
+
+    \item \textbf{BO3:}
+    Reduce the risk of failing to identify
+    malignant tumors and delaying care.
+
+    \item \textbf{BO4:}
+    Ensure that breast tumor assessment remains
+    reliable for different patient populations.
+
+\end{itemize}
+
+% ============== DATA SCIENCE OBJECTIVES ==============
+\section{Data Science Objectives}
+
+\begin{itemize}[leftmargin=*,itemsep=6pt]
+
+    \item \textbf{DSO1:}
+    Reproduce the reference ANN (one hidden layer,
+    15 neurons) and reach its reported accuracy
+    ($\approx$ \textbf{98.8\%}) under the same evaluation
+    conditions (70/15/15 split, 30 runs).
+
+    \item \textbf{DSO2:}
+    Improve the ANN (data balancing, data generation,
+    architecture and hyperparameter optimization) to
+    exceed \textbf{98.8\%} accuracy.
+
+    \item \textbf{DSO3:}
+    Achieve a malignant-class recall of at least
+    \textbf{99.1\%} and minimize the False Negative Rate.
+
+    \item \textbf{DSO4:}
+    Ensure robustness and generalization: stratified
+    evaluation over many runs, robustness to missing
+    values and to measurement variations, and evaluation
+    on generated patient populations.
+
+\end{itemize}
+
+Each Business Objective is translated into one Data Science
+Objective (BO1 $\rightarrow$ DSO1, \dots, BO4 $\rightarrow$ DSO4).
+As requested by the supervisor, the project focuses on the
+ANN only and on the WDBC dataset.
+
+% ============== CHAPTER 2 ==============
+\chapter[Data Acquisition and Understanding]{Data Acquisition\\and Understanding}
+
+Following TDSP, this phase covers four steps:
+the \textbf{data sources}, the \textbf{data pipeline},
+the \textbf{environment}, and the \textbf{wrangling,
+exploration and cleaning} of the data. All results are
+reproducible with the accompanying Jupyter notebook (fixed
+random seed: 42).
+
+% ============== DATA SOURCES ==============
+\section{Data Source}
+
+The project uses the public Wisconsin Diagnostic Breast Cancer
+(WDBC) dataset~\cite{wdbc,street1993} (Table~\ref{tab:sources}).
+
+\begin{table}[H]
+\centering
+\caption{Data source of the project}
+\label{tab:sources}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Name & Wisconsin Diagnostic Breast Cancer (WDBC) \\
+Source & UCI Machine Learning Repository (id 17), also distributed with scikit-learn \\
+Format & Flat file (CSV), structured \\
+Description & Cell nuclei of fine-needle aspirates (FNA), \textbf{measured by computer} on digitized images \\
+Size & 569 samples, 30 numerical features, 2 classes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============== PIPELINE ==============
+\section{Data Pipeline}
+
+The dataset is small and static, so a simple
+\textbf{batch} pipeline is used, executed end-to-end in
+Python (Figure~\ref{fig:pipeline}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    pstep/.style={rectangle, rounded corners=3pt, fill=navy!85,
+                 text=white, font=\footnotesize\bfseries,
+                 align=center, minimum height=1.1cm, text width=2.05cm},
+    ar/.style={-{Latex[length=2mm]}, line width=1pt, color=accent},
+    node distance=0.35cm
+]
+\node[pstep] (a) {Load\\files};
+\node[pstep, right=of a] (b) {Wrangling\\(types, target)};
+\node[pstep, right=of b] (c) {Cleaning\\(duplicates, missing)};
+\node[pstep, right=of c] (d) {Split\\70/15/15};
+\node[pstep, right=of d] (e) {Log + scaling\\(fit on train)};
+\node[pstep, below=0.6cm of e] (f) {Modeling};
+\draw[ar] (a) -- (b); \draw[ar] (b) -- (c);
+\draw[ar] (c) -- (d); \draw[ar] (d) -- (e);
+\draw[ar] (e) -- (f);
+\end{tikzpicture}
+\caption{Batch data pipeline}
+\label{fig:pipeline}
+\end{figure}
+
+Every step is scripted with a fixed random seed, so the
+whole pipeline can be re-run identically (limitation L5).
+Scaling and imputation are fitted on the training set only,
+to avoid data leakage.
+
+% ============== ENVIRONMENT ==============
+\section{Environment}
+
+The data size (a few hundred rows) does not require a cloud
+or big-data infrastructure. The project runs in a
+\textbf{local environment}: Python, Jupyter Notebook,
+pandas and NumPy (wrangling), SciPy (statistical tests),
+scikit-learn (preprocessing and models), and Matplotlib /
+Seaborn (visualization). The exact library versions are
+printed in the notebook.
+
+% ============== WDBC ==============
+\section{Main Dataset (WDBC): Wrangling, Exploration and Cleaning}
+
+\subsection{Data Structure}
+
+\begin{table}[H]
+\centering
+\caption{Overview of the WDBC dataset}
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples & 569 \\
+Features & 30 (all continuous, \texttt{float64}) \\
+Target & Diagnosis: Benign (B) / Malignant (M) \\
+Positive class & Malignant (encoded 1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ten nuclear characteristics are measured. For each one,
+three statistics are computed over all the nuclei of an
+image: the \textbf{mean}, the \textbf{standard error (se)}
+and the \textbf{worst} value (mean of the three largest
+values), giving $10 \times 3 = 30$ features.
+
+\begin{table}[H]
+\centering
+\caption{The ten nuclear characteristics}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Characteristic} & \textbf{Meaning} \\
+\midrule
+Radius & Mean distance from the centre to points on the perimeter \\
+Texture & Standard deviation of grey-scale values \\
+Perimeter & Perimeter of the nucleus \\
+Area & Area of the nucleus \\
+Smoothness & Local variation in radius lengths \\
+Compactness & $\text{perimeter}^2 / \text{area} - 1$ \\
+Concavity & Severity of concave portions of the contour \\
+Concave points & Number of concave portions of the contour \\
+Symmetry & Symmetry of the nucleus \\
+Fractal dimension & ``Coastline approximation'' $- 1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exploration and Visualization}
+
+\subsubsection*{Target Distribution}
+
+The dataset contains \textbf{357 benign} (62.7\%) and
+\textbf{212 malignant} (37.3\%) samples
+(Figure~\ref{fig:class}). The imbalance ratio is 1.68,
+which is moderate: it does not require resampling, but
+train/test splits and cross-validation must be
+\textbf{stratified} to preserve this proportion.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_class_distribution.png}
+\caption{WDBC -- class distribution of the diagnosis}
+\label{fig:class}
+\end{figure}
+
+\subsubsection*{Feature Distributions by Class}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_boxplots_by_class.png}
+\caption{WDBC -- standardized mean features by diagnosis
+(standardized for display only)}
+\label{fig:box}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_histograms_by_class.png}
+\caption{WDBC -- distributions of strongly and weakly separating features}
+\label{fig:hist}
+\end{figure}
+
+Two groups of features appear (Figures~\ref{fig:box}
+and~\ref{fig:hist}):
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Strongly separating:} size features
+    (radius, perimeter, area) and contour features
+    (concavity, concave points, compactness) are clearly
+    higher for malignant tumors.
+    \item \textbf{Weakly separating:} smoothness and
+    symmetry overlap strongly, and fractal dimension
+    shows almost no difference between classes.
+\end{itemize}
+
+\subsection{Statistical Analysis}
+
+\subsubsection*{Descriptive Statistics}
+
+Descriptive statistics summarize the central tendency,
+dispersion and shape of each feature. The complete table
+is available in the notebook; Table~\ref{tab:desc} shows
+representative features.
+
+\begin{table}[H]
+\centering
+\caption{WDBC -- descriptive statistics of representative features}
+\label{tab:desc}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Feature} & \textbf{Mean} & \textbf{Std} & \textbf{Min} & \textbf{Max} & \textbf{Skewness} \\
+\midrule
+mean radius        & 14.127  & 3.524   & 6.981  & 28.110  & 0.94 \\
+mean area          & 654.889 & 351.914 & 143.500 & 2501.000 & 1.65 \\
+mean concavity     & 0.089   & 0.080   & 0.000  & 0.427   & 1.40 \\
+mean smoothness    & 0.096   & 0.014   & 0.053  & 0.163   & 0.46 \\
+area error         & 40.337  & 45.491  & 6.802  & 542.200 & 5.45 \\
+worst area         & 880.583 & 569.357 & 185.200 & 4254.000 & 1.86 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Heterogeneous scales:} the largest maximum
+    (worst area, 4254) is about 142{,}560 times the smallest
+    maximum (fractal dimension error, 0.0298).
+    \item \textbf{Asymmetric distributions:} 22 of the 30
+    features have $|\text{skewness}| > 1$, mostly right-skewed;
+    the \textit{se} features are the most skewed.
+    \item \textbf{Class differences:} on average, malignant
+    tumors have a mean area 2.1 times larger and a mean
+    concavity 3.5 times larger than benign tumors.
+\end{itemize}
+
+\subsubsection*{Explanatory Statistics}
+
+Explanatory statistics test whether each feature is
+associated with the diagnosis, using three measures:
+the \textbf{Mann--Whitney U test} (non-parametric, chosen
+because many features are skewed; $H_0$: same distribution
+in both classes, $\alpha = 0.05$), the \textbf{point-biserial
+correlation} $r_{pb}$ with the target (Malignant $= 1$), and
+\textbf{Cohen's $d$} (effect size).
+
+\begin{table}[H]
+\centering
+\caption{WDBC -- strongest and weakest associations with the diagnosis}
+\label{tab:explain}
+\small
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Feature} & $\boldsymbol{r_{pb}}$ & \textbf{Cohen's $d$} & \textbf{Mann--Whitney ($p$)} \\
+\midrule
+worst concave points & 0.794 & 2.69 & $< 0.001$ \\
+worst perimeter      & 0.783 & 2.60 & $< 0.001$ \\
+mean concave points  & 0.777 & 2.55 & $< 0.001$ \\
+worst radius         & 0.777 & 2.54 & $< 0.001$ \\
+mean perimeter       & 0.743 & 2.29 & $< 0.001$ \\
+\midrule
+smoothness error       & $-0.067$ & $-0.14$ & 0.214 (n.s.) \\
+mean fractal dimension & $-0.013$ & $-0.03$ & 0.537 (n.s.) \\
+texture error          & $-0.008$ & $-0.02$ & 0.644 (n.s.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_target_correlation.png}
+\caption{WDBC -- point-biserial correlation of each feature with the diagnosis}
+\label{fig:target}
+\end{figure}
+
+\textbf{27 of the 30 features} differ significantly between
+benign and malignant tumors. Concave points, perimeter and
+radius (especially their \textit{worst} versions) are the
+most informative, with very large effect sizes ($d > 2.5$).
+Only smoothness error, mean fractal dimension and texture
+error are not significant on their own.
+
+\subsection{Correlation Analysis}
+
+The Pearson coefficient $r \in [-1, 1]$ measures the linear
+relationship between two variables. A correlation can be
+\textbf{positive} ($r > 0$: both variables increase
+together), \textbf{negative} ($r < 0$: one increases while
+the other decreases) or \textbf{orthogonal} ($r \approx 0$:
+the variables vary independently).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_corr_heatmap.png}
+\caption{WDBC -- Pearson correlation matrix of the mean features}
+\label{fig:heatmap}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{WDBC -- classification of the 435 feature pairs}
+\label{tab:pairs}
+\small
+\begin{tabular}{lr}
+\toprule
+\textbf{Category} & \textbf{Pairs} \\
+\midrule
+Strong positive ($r > 0.9$) & 21 \\
+Moderate to strong positive ($0.5 < r \le 0.9$) & 124 \\
+Negative ($r < -0.2$) & 10 \\
+Near-orthogonal ($|r| < 0.1$) & 58 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_corr_examples.png}
+\caption{WDBC -- examples of positive, negative and orthogonal relationships}
+\label{fig:correx}
+\end{figure}
+
+The dataset is dominated by positive correlations
+(Table~\ref{tab:pairs}). Negative correlations are weak
+and almost all involve fractal dimension
+($r = -0.31$ with mean radius). Texture and smoothness
+are practically orthogonal ($r = -0.02$)
+(Figure~\ref{fig:correx}).
+
+\textbf{Explicit correlations} are expected from the
+definition of the variables. Perimeter ($\approx 2\pi r$)
+and area ($\approx \pi r^2$) are geometric functions of the
+radius: mean radius and mean perimeter reach $r = 0.998$.
+Radius and area have $r = 0.987$ but a Spearman
+coefficient of $\rho = 0.9996$, because the relationship is
+monotonic but quadratic. Each \textit{mean} feature is also
+strongly correlated with its \textit{worst} version
+($r$ between 0.70 and 0.97).
+
+\textbf{Implicit correlations} are not imposed by any
+formula but are revealed by the data: larger nuclei also
+tend to have more concave contours (mean radius vs.\ mean
+concave points: $r = 0.82$), and concavity is strongly
+linked to compactness ($r = 0.88$).
+
+\textbf{Decision: all 30 features are kept.} Several features
+are redundant (multicollinearity), which can slow down
+gradient-descent training. However, each feature describes a
+different aspect of the nuclei, and features that are weak on
+their own can still help in combination. Therefore, no
+dimensionality reduction (PCA) is applied; standardization is
+used to stabilize ANN training.
+
+\subsection{Data Quality and Harmonization}
+
+\begin{table}[H]
+\centering
+\caption{WDBC -- data quality assessment}
+\label{tab:quality}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Check} & \textbf{Result} \\
+\midrule
+Missing values & None (0 out of 17{,}070 values) \\
+Duplicated rows & None \\
+Data types & All 30 features numeric; no constant feature \\
+Invalid values & No negative values. 13 samples (all benign)
+have exact zeros in concavity and concave points; these are
+plausible (nuclei without concave portions) and are kept \\
+Outliers (IQR rule) & 171 samples (30.1\%) contain at least one
+outlier; 469 of the 608 outlier values belong to malignant tumors \\
+Scales & Magnitudes range from about $10^{-3}$ to $10^{3}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Outliers reflect real biological variability rather than
+measurement errors, so they are \textbf{not removed}:
+deleting them would remove precisely the malignant cases the
+model must recognize.
+
+\textbf{Data harmonization} brings all variables into a
+coherent format before modeling:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Scaling:} standardization (z-score) of all
+    30 features, fitted on the training set only.
+    \item \textbf{Target encoding:} Malignant $= 1$
+    (positive class), Benign $= 0$.
+    \item \textbf{Naming:} consistent feature names
+    (\texttt{mean\_radius}, \texttt{radius\_error},
+    \texttt{worst\_radius}, \dots).
+\end{itemize}
+
+% ============== CONCLUSION ==============
+\section{Conclusion of the Data Understanding Phase}
+
+\begin{table}[H]
+\centering
+\caption{Key findings and implications for the next phase}
+\small
+\begin{tabularx}{\textwidth}{XX}
+\toprule
+\textbf{Finding} & \textbf{Implication for Modeling} \\
+\midrule
+Clean dataset (no missing values or duplicates) & No imputation or deduplication needed \\
+Moderate class imbalance (62.7\% / 37.3\%) & Stratified splits; class balancing methods to test \\
+Very heterogeneous scales & Standardization fitted on training data \\
+22 strongly skewed features & Log transformation to test \\
+27 of 30 features significantly associated with the diagnosis & Strong discriminative potential for the ANN \\
+Redundant features (multicollinearity) & All 30 features kept (no PCA), as recommended \\
+Outliers concentrated in malignant tumors & Keep them; monitor false negatives (DSO3) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The dataset is informative and of good quality. The next
+phase, \textbf{Modeling}, reproduces the reference ANN, then
+improves it while monitoring the missed malignant tumors.
+
+% ============== CHAPTER 3 ==============
+\chapter{Modeling}
+
+This chapter corresponds to the third phase of TDSP. It follows
+the three steps of the Modeling phase: \textbf{feature
+engineering and data preparation}, \textbf{model training}
+(reproduction of the reference ANN, then its improvement), and
+\textbf{model evaluation}. As requested by the supervisor, only
+the \textbf{Artificial Neural Network} is used. All experiments are
+implemented in Python (scikit-learn) and are reproducible with the
+accompanying notebook.
+
+% ============== FEATURE ENGINEERING ==============
+\section{Feature Engineering and Data Preparation}
+
+\subsection{Evaluation Protocols}
+
+The reference article splits the data into 70\% training, 15\%
+validation and 15\% test, and reports the average test accuracy of
+30 runs. It does not state whether the 30 runs use different splits
+or only different initial weights; its 30 test accuracies are all
+between 98.3\% and 99.2\%, which suggests a fixed split. Two
+protocols are therefore used (Table~\ref{tab:protocols}).
+
+\begin{table}[H]
+\centering
+\caption{Evaluation protocols}
+\label{tab:protocols}
+\small
+\begin{tabularx}{\textwidth}{lXX}
+\toprule
+\textbf{Protocol} & \textbf{Description} & \textbf{Purpose} \\
+\midrule
+A -- article & One fixed 70/15/15 split (seed 42, fixed at the start
+of the project), 30 runs with different initial weights & Same
+conditions as the article (DSO1, DSO2, DSO3) \\
+B -- strict & 30 different random 70/15/15 splits & Generalization
+to other patients (DSO4) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The test set contains 86 patients (32 malignant): one error changes
+the accuracy by 1.16\%. The test set is never used to make a choice;
+all choices rely on the validation set or on cross-validation of the
+training data.
+
+\subsection{Transformation and Scaling}
+
+A $\log(1+x)$ transformation is tested to reduce the skewness of the
+features (mean absolute skewness from 1.83 to 1.16), followed by a
+standardization fitted on the training set only.
+
+\subsection{Class Balancing}
+
+To compensate for the imbalance (37.3\% malignant), three methods
+add malignant examples to the \textbf{training set only}:
+\textbf{Random Oversampling (ROS)}, \textbf{SMOTE}~\cite{smote}, which
+creates synthetic samples between a malignant sample and one of its
+nearest malignant neighbours, and \textbf{Borderline-SMOTE}~\cite{bsmote},
+which only uses the malignant samples close to the benign class.
+
+\subsection{Data Generation}
+
+Two data generation methods are tested, again on the training set
+only: \textbf{Gaussian noise} (two noisy copies of the training data,
+simulating small measurement variations) and a \textbf{Gaussian
+Mixture Model (GMM)} learned for each class, which generates 200 new
+synthetic patients per class. The generated data are realistic: their
+distributions follow the real ones and the 435 feature correlations
+are almost identical ($r = 0.985$, Figure~\ref{fig:genquality}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_generated_quality.png}
+\caption{Real vs.\ GMM-generated training data}
+\label{fig:genquality}
+\end{figure}
+
+% ============== MODEL TRAINING ==============
+\section{Model Training}
+
+\subsection{Artificial Neural Network}
+
+The ANN is a multilayer perceptron. Each neuron computes a weighted
+sum of its inputs followed by an activation function (forward
+propagation):
+\begin{equation}
+a = f\Big(\sum_{i} w_i x_i + b\Big)
+\end{equation}
+The error is measured with the cross-entropy loss $L$, propagated
+backwards (backpropagation), and each weight is updated by gradient
+descent with learning rate $\eta$:
+\begin{equation}
+w \leftarrow w - \eta \, \frac{\partial L}{\partial w}
+\end{equation}
+Training uses \textbf{early stopping on the validation loss}, like
+MATLAB (used by the article): the weights with the lowest validation
+loss are kept, and training stops after 50 epochs without
+improvement.
+
+\subsection{DSO1 -- Reproduction of the Reference ANN}
+
+The reference configuration is reproduced: one hidden layer of 15
+neurons, sigmoid activation, gradient descent (learning rate 0.1, not
+given in the article), early stopping on the validation set.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_m_reproduction.png}
+\caption{Reproduction of the reference ANN (protocol A, 30 runs)}
+\label{fig:reproduction}
+\end{figure}
+
+Under protocol A, the reproduced ANN reaches \textbf{98.91\%} on
+average (between 98.84\% and 100\%), which reproduces the 98.8\% of the
+article (Figure~\ref{fig:reproduction}). In each run the model makes
+0 or 1 error on the 86 test patients. A first version that stopped on
+the validation \textit{accuracy} only reached 95.6\%: stopping on the
+validation \textit{loss} was the key to reproduce the article. Under
+protocol B, the same ANN reaches 96.86\% ($\pm$1.73\%).
+
+\subsection{DSO2 -- Improvement of the ANN}
+
+\subsubsection*{Step 1: Transformation, Balancing and Data Generation}
+
+\begin{table}[H]
+\centering
+\caption{Screening of the preparation methods (protocol A, 30 runs)}
+\label{tab:step1}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Configuration} & \textbf{Accuracy} & \textbf{Recall} & \textbf{Specificity} \\
+\midrule
+Baseline (article's ANN) & 98.91\% & 97.08\% & 100\% \\
++ log transform & \textbf{99.22\%} & 97.92\% & 100\% \\
++ ROS & 99.15\% & 97.92\% & 99.88\% \\
++ SMOTE & 98.76\% & 96.77\% & 99.94\% \\
++ Borderline-SMOTE & 98.53\% & 96.88\% & 99.51\% \\
++ Gaussian noise & 98.99\% & 97.29\% & 100\% \\
++ GMM generation & 99.19\% & 98.75\% & 99.44\% \\
++ log + SMOTE & 98.95\% & 98.12\% & 99.44\% \\
++ log + noise & 99.15\% & 97.92\% & 99.88\% \\
++ log + GMM & 99.07\% & 98.44\% & 99.44\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The log transform gives the best accuracy, while SMOTE and
+Borderline-SMOTE make it worse (Table~\ref{tab:step1}). With only 30
+runs, differences of 0.2--0.3\% correspond to about one patient; the
+best candidates are therefore checked over 150 runs below.
+
+\subsubsection*{Step 2: Taguchi Optimization}
+
+The article used the Taguchi method only to choose the number of
+neurons. Here, an \textbf{L9 orthogonal array} optimizes four factors
+at the same time (neurons: 10/15/20; learning rate: 0.05/0.1/0.2;
+L2 penalty: $10^{-4}$/$10^{-3}$/$10^{-2}$; activation:
+sigmoid/tanh/ReLU), with the 5-fold cross-validation accuracy of the
+training data as response and the ``larger-the-better'' S/N ratio
+$S/N = -10\log_{10}\big(\frac{1}{n}\sum 1/y_i^2\big)$
+(Figure~\ref{fig:taguchi}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_taguchi.png}
+\caption{Taguchi main effects (L9 orthogonal array)}
+\label{fig:taguchi}
+\end{figure}
+
+The best levels (20 neurons, learning rate 0.2, $\alpha = 0.01$,
+tanh) give 99.03\%: better than the baseline but not better than the
+log transform alone. The differences between levels are small (all
+experiments between 96.9\% and 97.7\% in cross-validation), so the
+article's architecture (15 neurons, sigmoid) is kept.
+
+\subsubsection*{Step 3: Ensemble of ANNs and Prudence Rule}
+
+Three ANNs are trained with different initial weights and combined
+either by the \textbf{mean} of their probabilities or by a
+\textbf{prudence rule}: a patient is classified as malignant if at
+least one of the three ANNs says so (maximum of the probabilities).
+
+\subsection{Robustness Check over 150 Runs}
+
+When the notebook was run on another computer, some results changed
+(for example log + GMM + 3 ANNs: 99.42\% on the first computer,
+99.11\% on the second). With 30 runs and 86 test patients, very small
+numerical differences are enough to change a result by one patient.
+The main candidates were therefore evaluated on \textbf{5 series of
+30 runs (150 runs)} with different random seeds
+(Table~\ref{tab:robust150}, Figure~\ref{fig:robustseeds}).
+
+\begin{table}[H]
+\centering
+\caption{Robustness check (protocol A, 150 runs)}
+\label{tab:robust150}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Series range} & \textbf{Recall} & \textbf{FN/run} & \textbf{FP/run} \\
+\midrule
+Baseline (article's ANN) & 98.91\% & 98.88--98.95\% & 97.08\% & 0.93 & 0 \\
+ANN + log & 99.25\% & 99.19--99.42\% & 97.98\% & 0.65 & 0 \\
+log + GMM + 3 ANNs (mean) & 98.67\% & 98.37--99.11\% & 97.73\% & 0.73 & 0.42 \\
+log + GMM + 3 ANNs (prudence) & 98.57\% & 98.14--99.07\% & 98.31\% & 0.54 & 0.69 \\
+log + 3 ANNs (mean) & 99.06\% & 98.91--99.22\% & 97.48\% & 0.81 & 0 \\
+\textbf{log + 3 ANNs (prudence)} & \textbf{99.63\%} & \textbf{99.50--99.73\%} & \textbf{99.00\%} & \textbf{0.32} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_m_robustness_seeds.png}
+\caption{Mean accuracy of each series of 30 runs}
+\label{fig:robustseeds}
+\end{figure}
+
+The GMM-based model, which looked best on the first series, is in fact
+below the baseline on average (98.67\%): the generated data add false
+alarms. The \textbf{log transform with an ensemble of 3 ANNs and the
+prudence rule} is the best model in every series. It is selected as the
+\textbf{final model}: log transform + standardization, three ANNs (15
+neurons, sigmoid, SGD, early stopping on the validation loss) and the
+prudence rule. The GMM generation is not kept in the final model; it is
+still used to generate patient populations for BO4.
+
+% ============== MODEL EVALUATION ==============
+\section{Model Evaluation}
+
+\subsection{BO1 / BO2 -- Final Results}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_m_dso2_results.png}
+\caption{Accuracy and malignant recall of the candidates (150 runs)}
+\label{fig:dso2}
+\end{figure}
+
+The final model reaches \textbf{99.63\%} accuracy over 150 runs,
+against 98.8\% for the article and 98.91\% for the reproduction, with a
+recall of 99.00\% and a specificity of 100\% (Figure~\ref{fig:dso2}).
+Compared with the baseline on the same 150 runs, it is better in 92
+runs, equal in 58 and \textbf{never worse}; the paired Wilcoxon
+signed-rank test gives $p = 8.7 \times 10^{-22}$. It makes no error on
+the 86 test patients in 102 runs out of 150 (baseline: 10 runs).
+
+Under protocol B (30 random splits), the final model (96.59\%) and
+the baseline (96.86\%) remain close, with a standard deviation of
+1.7\%: the improvement is clear on the article's split, but the result
+still depends strongly on the patients in the test set.
+
+\subsection{BO3 -- Missed Malignant Tumors}
+
+Several strategies were compared on the 150 final models, the
+decision threshold being chosen on the validation set
+(Table~\ref{tab:bo3}, Figure~\ref{fig:bo3}).
+
+\begin{table}[H]
+\centering
+\caption{Strategies to avoid missed cancers (protocol A, 150 runs)}
+\label{tab:bo3}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Strategy} & \textbf{Accuracy} & \textbf{Recall} & \textbf{FN/run} & \textbf{FP/run} \\
+\midrule
+Baseline (article's ANN) & 98.91\% & 97.08\% & 0.93 & 0 \\
+Final, mean of 3 ANNs & 99.06\% & 97.48\% & 0.81 & 0 \\
+Final + prudence rule & \textbf{99.63\%} & 99.00\% & 0.32 & 0 \\
+Final + validation threshold & 97.23\% & 99.69\% & 0.10 & 2.28 \\
+Final + prudence + validation threshold & 97.02\% & \textbf{99.90\%} & \textbf{0.03} & 2.53 \\
+GMM generation + prudence rule & 98.57\% & 98.31\% & 0.54 & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_m_bo3.png}
+\caption{Recall and accuracy of the BO3 strategies}
+\label{fig:bo3}
+\end{figure}
+
+The tool can therefore work in two modes:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Balanced mode} (prudence rule, threshold 0.5): 99.63\%
+    accuracy, 99.00\% recall, no false alarm.
+    \item \textbf{Screening mode} (prudence rule + validation threshold
+    $\approx$ 0.18): \textbf{99.90\%} recall, i.e.\ almost no missed cancer
+    (0.03 per run), at the cost of about 2.5 false alarms per run.
+\end{itemize}
+DSO3 (recall $\geq$ 99.1\%) is achieved in screening mode. The only
+malignant patient still missed (patient 66, in 48 runs out of 150) is
+a borderline case analysed in Section~\ref{sec:xai}. Under protocol B,
+the recall remains around 95\%.
+
+\subsection{BO4 -- Reliability for Other Patient Populations}
+
+No external dataset with the same 30 features is available, so the
+reliability of the model was tested with four ``crash tests''.
+
+\subsubsection*{Other patients (protocol B)}
+Over 30 random splits, both models are around 96.6--96.9\% (from about
+92\% to 100\% depending on the split); the final model is not more
+stable than the baseline.
+
+\subsubsection*{Generated hospital databases}
+Four databases of 1000 synthetic patients were generated with a GMM
+learned only from patients never used to fit the weights (validation
+and test sets). A neural network cannot distinguish generated from real
+patients (AUC = 0.455), which shows that they are realistic. Each
+hospital has its own profile (Table~\ref{tab:hospitals},
+Figure~\ref{fig:hospitals}).
+
+\begin{table}[H]
+\centering
+\caption{Generated hospital databases (mean of the trained models)}
+\label{tab:hospitals}
+\small
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+\textbf{Hospital} & \multicolumn{2}{c}{\textbf{Baseline}} & \multicolumn{2}{c}{\textbf{Final model}} \\
+ & Accuracy & Recall & Accuracy & Recall \\
+\midrule
+B -- same population (37\% malignant) & 94.59\% & 92.39\% & 94.77\% & 93.23\% \\
+C -- 50\% malignant + 3\% measurement noise & 93.75\% & 93.06\% & 93.95\% & 94.43\% \\
+D -- calibration +5\% + 10\% missing values (MICE) & 95.53\% & 93.31\% & 95.63\% & 94.39\% \\
+E -- difficult (borderline) cases & 74.26\% & 81.64\% & 72.98\% & 84.59\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_hospitals.png}
+\caption{Baseline and final model on the generated hospitals}
+\label{fig:hospitals}
+\end{figure}
+
+On hospitals B--D the final model reaches 94.0--95.6\% with a better
+recall than the baseline everywhere. On the difficult cases (E), both
+models fall to about 73\%, which is the main limit of the model. The
+accuracy on generated data is lower than on the real test set because
+the generator adds variability.
+
+\subsubsection*{Missing values}
+Values of the real test set were removed at random and predicted with
+the mean, a KNN imputer or MICE~\cite{mice}, all fitted on the training
+data (Figure~\ref{fig:missing}). With MICE the accuracy is still
+\textbf{99.52\%} with 10\% missing values and 99.12\% with 20\%, while
+the mean imputation falls to 97.95\% with 20\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_m_missing.png}
+\caption{Accuracy with missing values predicted by mean, KNN and MICE}
+\label{fig:missing}
+\end{figure}
+
+\subsubsection*{Measurement variations}
+With 10\% measurement noise, the final model keeps 98.19\% accuracy
+(baseline 97.43\%) and a much better recall (97.6\% vs.\ 94.9\%). When
+the microscope underestimates the sizes by 5\%, it reaches 99.08\%
+(baseline 97.02\%); when it overestimates them, it raises more false
+alarms but misses almost no cancer (recall 99.9\%)
+(Figure~\ref{fig:robustness}). Training with noisy data did not bring
+any further gain.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_robustness.png}
+\caption{Robustness to measurement noise and calibration errors}
+\label{fig:robustness}
+\end{figure}
+
+\subsection{Explainability and Reliability}
+\label{sec:xai}
+
+\subsubsection*{Confusion matrices}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_m_confusion_final.png}
+\caption{Confusion matrices over the 150 runs}
+\label{fig:confusionfinal}
+\end{figure}
+
+Over the 150 runs, the baseline misses 140 cancers (0.93 per run) and
+the final model only 48 (0.32 per run), three times fewer, with no
+false alarm for both models (Figure~\ref{fig:confusionfinal}).
+
+\subsubsection*{Which features does the model use?}
+The permutation importance~\cite{breiman2001} measures how much the
+log-loss increases when a feature is shuffled. Because many features
+are correlated, the three versions of each characteristic (mean, error,
+worst) were also shuffled together (Figure~\ref{fig:xai}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_xai_importance.png}
+\caption{Permutation importance of the final model}
+\label{fig:xai}
+\end{figure}
+
+The model relies mainly on \textbf{area, radius, concave points and
+texture}, i.e.\ the size of the nuclei and the irregularity of their
+contour, which is what cytopathologists examine. Compactness, fractal
+dimension and symmetry are almost not used. The ranking is consistent
+with the explanatory statistics of Chapter~2 (Spearman $\rho = 0.55$
+with $|r_{pb}|$).
+
+\subsubsection*{Explaining one case}
+Patient 66 (malignant) receives a mean probability of 0.56 from the
+150 final models and is missed in 48 runs: she lies exactly on the
+decision border. A ``what-if'' analysis, replacing her values by the
+average malignant values, shows that her \textbf{small nuclei} (radius,
+area, perimeter) push her towards benign, and that her unusual
+compactness also makes the model hesitate
+(Figure~\ref{fig:xaipatient}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{fig_m_xai_patient.png}
+\caption{What-if analysis for patient 66}
+\label{fig:xaipatient}
+\end{figure}
+
+\subsubsection*{Uncertainty zone}
+When the probability of malignancy is between 0.3 and 0.7, the tool
+answers ``uncertain, to be reviewed by the cytopathologist''
+(Table~\ref{tab:uncertainty}, Figure~\ref{fig:uncertainty}).
+
+\begin{table}[H]
+\centering
+\caption{Uncertainty zone [0.3--0.7] of the final model}
+\label{tab:uncertainty}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Data} & \textbf{Uncertain} & \textbf{Accuracy (sure cases)} & \textbf{Errors in the zone} \\
+\midrule
+Real test set (WDBC) & 1.95\% & 99.91\% & 77\% \\
+Hospital B & 3.75\% & 96.07\% & 28\% \\
+Hospital C & 3.66\% & 95.37\% & 26\% \\
+Hospital D & 3.10\% & 96.58\% & 24\% \\
+Hospital E (difficult cases) & 11.48\% & 75.44\% & 20\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_m_uncertainty.png}
+\caption{Probabilities of malignancy and uncertainty zone}
+\label{fig:uncertainty}
+\end{figure}
+
+On the real test set, only 1.95\% of the cases are uncertain, the
+accuracy on the sure cases is 99.91\%, and 77\% of the errors fall in
+the uncertainty zone and would be reviewed by the doctor.
+
+% ============== CONCLUSION ==============
+\section{Conclusion of the Modeling Phase}
+
+\begin{table}[H]
+\centering
+\caption{Results against the Data Science Objectives}
+\label{tab:dsoresults}
+\small
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Objective} & \textbf{Result (protocol A, 150 runs)} & \textbf{Status} \\
+\midrule
+DSO1 -- reproduce 98.8\% & 98.91\% (article: 98.8\%) & Achieved \\
+DSO2 -- exceed 98.8\% & 99.63\%, all 5 series above 98.8\%, never worse
+than the baseline ($p = 8.7 \times 10^{-22}$) & Achieved \\
+DSO3 -- recall $\geq$ 99.1\% & 99.90\% in screening mode (2.5 false
+alarms per run); 99.00\% in balanced mode & Achieved (screening) \\
+DSO4 -- robustness & 99.52\% with 10\% missing values; more robust to
+noise; 94.0--95.6\% on generated hospitals; 73\% on difficult cases;
+not more stable across random splits & Partially \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The final model (log transform + ensemble of 3 ANNs + prudence rule)
+reproduces and exceeds the reference article under its evaluation
+conditions, misses three times fewer cancers than the reproduced
+baseline, and stays reliable with missing or imprecise measurements.
+Its limits are the borderline cases and the strong dependence of the
+results on the patients in the test set. Evaluating the models over
+150 runs was essential: it showed that a first promising model (based
+on generated data) was only the result of chance.
+
+
+% ============== CHAPTER 4: DEPLOYMENT ==============
+\chapter{Deployment}
+
+This chapter corresponds to the fourth phase of TDSP. The goal is to
+turn the final model of Chapter~3 into a tool that the pathology
+department can use every day, and to make sure that the model stays
+reliable over time. Instead of running the notebook by hand, we built
+an \textbf{automated MLOps pipeline} (project \textit{Neuraxis}) that
+validates the data, trains the model, checks it against the Data
+Science Objectives, versions it, serves it through a REST API packaged
+with \textbf{Docker}, and monitors the new data.
+
+\section{Architecture of the MLOps Pipeline}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=3pt, fill=#1, text=white,
+                font=\footnotesize\bfseries, align=center,
+                minimum width=2.3cm, minimum height=1.05cm},
+    box/.default=navy!85,
+    gate/.style={diamond, aspect=1.6, fill=accent!85, text=white,
+                 font=\footnotesize\bfseries, align=center, inner sep=1pt},
+    one/.style={-{Latex[length=2.2mm]}, line width=1pt, color=navy!70},
+    node distance=0.55cm and 0.55cm
+]
+\node[box=gray!70!black] (d) {WDBC\\data};
+\node[box, right=of d] (v) {1. Data\\validation};
+\node[box, right=of v] (t) {2. Training\\3 ANNs};
+\node[gate, right=of t] (g) {3. Quality\\gate};
+\node[box, right=of g] (r) {4. Model\\registry};
+\node[box=accent!70!black, below=0.9cm of g] (x) {Rejected\\(CI fails)};
+\node[box=violet!75!navy, below=1.2cm of r] (api) {5. API\\FastAPI + Docker};
+\node[box=violet!75!navy, right=of api] (b) {Batch\\scoring};
+\node[box=green!40!black, below=0.9cm of api] (m) {6. Monitoring\\data drift};
+
+\draw[one] (d) -- (v);
+\draw[one] (v) -- (t);
+\draw[one] (t) -- (g);
+\draw[one] (g) -- node[above, font=\scriptsize, text=black] {pass} (r);
+\draw[one] (g) -- node[right, font=\scriptsize, text=black] {fail} (x);
+\draw[one] (r) -- (api);
+\draw[one] (r.east) -| (b.north);
+\draw[one] (api) -- (m);
+\draw[one] (b) |- (m);
+\draw[one] (m.west) -| node[pos=0.3, above, font=\scriptsize,
+          text=black] {drift $\rightarrow$ retrain} (t.south);
+\end{tikzpicture}%
+}
+\caption{Architecture of the Neuraxis MLOps pipeline}
+\label{fig:mlops}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Steps of the pipeline and corresponding files}
+\label{tab:mlopssteps}
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Step} & \textbf{File} & \textbf{Role} \\
+\midrule
+Configuration & \texttt{config.yaml} & All parameters (ANN, decision modes,
+quality gate, monitoring) in one place: nothing is hard-coded \\
+1. Data validation & \texttt{src/data.py} & Checks the 30 columns, types,
+missing and negative values, duplicates; stratified 70/15/15 split \\
+2. Training & \texttt{src/model.py}, \texttt{src/train.py} & Log transform +
+standardization + 3 ANNs with the prudence rule and early stopping on the
+validation loss; evaluation over 10 initial weights; screening threshold
+chosen on the validation set \\
+3. Quality gate & \texttt{src/evaluate.py} & Promotes the candidate only if it
+meets DSO1--DSO3 and is not worse than the model in production \\
+4. Model registry & \texttt{src/registry.py} & Versions the models
+(\texttt{production}, \texttt{archive/<version>}) and keeps a history \\
+5. Serving & \texttt{api/app.py}, \texttt{src/predict.py} & REST API and
+batch scoring of a CSV file \\
+6. Monitoring & \texttt{src/monitor.py} & Detects data drift and recommends
+retraining \\
+Tracking & MLflow (optional) & Logs parameters and metrics of each run \\
+Tests & \texttt{tests/} & Automated tests of the data, model, pipeline and API \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Training and Quality Gate}
+
+The training step uses exactly the final model of Chapter~3
+(Chapter~3): $\log(1+x)$ transform, standardization fitted on the
+training set, \textbf{ensemble of 3 ANNs} (one hidden layer of 15
+neurons, sigmoid, SGD with learning rate 0.1, early stopping on the
+validation loss with a patience of 50 epochs) and the \textbf{prudence
+rule}. To avoid trusting a single lucky run, the candidate is evaluated
+over 10 different initial weights, and the mean metrics are used by
+the quality gate.
+
+The quality gate is the automated version of our Data Science
+Objectives (Table~\ref{tab:gate}). If one check fails, the candidate is
+rejected, the GitHub Actions workflow fails, and the model in
+production is not changed: \textbf{a bad model never reaches the
+pathologists}.
+
+\begin{table}[H]
+\centering
+\caption{Quality gate and result of the last pipeline run (mean of 10 runs)}
+\label{tab:gate}
+\small
+\begin{tabularx}{\textwidth}{Xccc}
+\toprule
+\textbf{Check} & \textbf{Rule} & \textbf{Result} & \textbf{Status} \\
+\midrule
+DSO1/DSO2 -- accuracy (balanced mode) & $\geq$ 98.8\% & 99.88\% & Pass \\
+Recall (balanced mode) & $\geq$ 98\% & 99.69\% & Pass \\
+Specificity & $\geq$ 98\% & 100\% & Pass \\
+DSO3 -- recall (screening mode) & $\geq$ 99.1\% & 100\% & Pass \\
+Accuracy and recall vs production & $\geq$ production $-$ 0.2 pt & -- & Pass \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+These values are on the fixed split of protocol A and over 10 runs
+only; the reference values of the project remain those of Chapter~3
+(150 runs: 99.63\% accuracy, 99.00\% recall, 99.90\% recall in
+screening mode).
+
+\section{Serving: REST API and Docker}
+
+The production model is served by a \textbf{FastAPI} application with
+four endpoints: \texttt{/health} (service status and model version),
+\texttt{/model-info} (parameters, decision thresholds and metrics),
+\texttt{/predict} (one sample) and \texttt{/predict/batch} (several
+samples). The interactive documentation is available at
+\texttt{/docs}. Each request gives the 30 measures of the sample and
+a \textbf{mode}:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+    \item \textbf{balanced} (threshold 0.5): best accuracy, no false
+    alarm on the test set (DSO2);
+    \item \textbf{screening} (threshold chosen on the validation set,
+    $\approx 0.19$): almost no missed cancer, at the cost of about
+    2.5 false alarms per 86 patients (DSO3).
+\end{itemize}
+
+Each answer also reports whether the case lies in the
+\textbf{uncertainty zone} ($0.3 < p < 0.7$, Section~\ref{sec:xai}) and which
+measures fall outside the range seen during training. The following
+example is a real answer of the API for a benign sample that the model
+finds difficult: it is classified malignant in screening mode, but it
+is flagged as uncertain and sent to the cytopathologist.
+
+\begin{small}
+\begin{verbatim}
+{ "probability_malignant": 0.5078,
+  "label": "malignant",       "mode": "screening",   "threshold": 0.19,
+  "uncertain": true,
+  "advice": "uncertain case: to be reviewed by the cytopathologist",
+  "out_of_range_features": [],
+  "model_version": "20261228-170618-nogit",
+  "disclaimer": "Decision support only: the final diagnosis belongs
+                 to the physician." }
+\end{verbatim}
+\end{small}
+
+The API is packaged in a \textbf{Docker} image (\texttt{python:3.11-slim},
+only the serving dependencies, the code and the production model). The
+library versions are pinned so that the saved model loads exactly as
+it was trained. A health check tells the container platform whether the
+service is running. With Docker, the hospital IT team can deploy the
+tool on any server with two commands, without installing Python:
+
+\begin{small}
+\begin{verbatim}
+docker build -t neuraxis-api .
+docker run -p 8000:8000 neuraxis-api      # http://localhost:8000/docs
+\end{verbatim}
+\end{small}
+
+Since the data are medical, the container is meant to run
+\textbf{inside the hospital network}: no patient data is sent to an
+external service.
+
+\section{Monitoring}
+
+The model was trained on WDBC; if the measurements of new samples
+change (new microscope, new imaging software, other population), its
+performance can drop without anyone noticing. The monitoring step
+compares each new batch with the statistics of the training data saved
+with the model:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+    \item \textbf{mean shift} of each feature, in standard deviations
+    of the training data (alert above 0.5);
+    \item \textbf{out-of-range rate}: share of values outside the
+    training $[\min, \max]$ (alert above 5\%).
+\end{itemize}
+
+If more than 3 features drift, retraining is recommended. To test it,
+we simulated a new microscope calibration by multiplying the size
+features by 1.6: \textbf{8 drifted features} were detected (radius,
+perimeter and area in their three versions, except area error), while a
+normal batch gave no alert. This
+monitoring complements the uncertainty zone: the zone works patient by
+patient, the drift check works on a whole batch.
+
+\section{Automation with CI/CD}
+
+The pipeline is automated with \textbf{GitHub Actions}. The workflow
+runs at every push or pull request, every Monday (scheduled retraining
+and monitoring), or manually. It has three jobs:
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+    \item \textbf{Tests} (\texttt{pytest}): data validation, model,
+    prudence rule, 70/15/15 split, pipeline, API;
+    \item \textbf{Training + quality gate + monitoring}: the model and
+    the reports are saved as an artifact of the workflow;
+    \item \textbf{Docker}: the API image is built and tested
+    (\texttt{/health}, \texttt{/model-info}).
+\end{enumerate}
+
+Locally, the same steps are run with a \texttt{Makefile}
+(\texttt{make test}, \texttt{make pipeline}, \texttt{make serve},
+\texttt{make docker-build}, \dots), which we used under WSL (Ubuntu).
+
+\section{Model Card}
+
+The Model Card summarizes, in one page, what the model does, how it
+was evaluated and where it must not be used.
+
+\begin{table}[H]
+\centering
+\caption{Model Card of the final model}
+\label{tab:modelcard}
+\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+\textbf{Item} & \textbf{Description} \\
+\midrule
+Model & Ensemble of 3 ANNs (1 hidden layer of 15 neurons, sigmoid, SGD
+lr 0.1, early stopping on validation loss) on $\log(1+x)$ +
+standardized features; prudence rule (maximum of the 3 probabilities) \\
+Intended use & Decision support for cytopathologists: prioritize
+suspicious FNA samples and flag uncertain ones. Not a diagnosis \\
+Users & Pathology department (cytopathologists); IT team for deployment \\
+Input & The 30 WDBC measures of the cell nuclei of one FNA sample \\
+Output & Probability of malignancy, label, uncertainty flag,
+out-of-range measures \\
+Training data & WDBC, 569 patients (212 malignant, 357 benign),
+split 70/15/15 \\
+Performance & 99.63\% accuracy, 99.00\% recall, no false alarm
+(balanced mode); 99.90\% recall (screening mode); 150 runs \\
+Robustness & 99.52\% with 10\% missing values (MICE); 98.19\% with
+10\% measurement noise; 94--96\% on generated hospitals \\
+Explainability & Permutation importance (area, radius, concave points,
+texture), what-if analysis per patient, uncertainty zone \\
+Limits & Borderline cases (73\% on the difficult hospital); sensitive
+to calibration changes; results depend on the test split (96.6\%
+over random splits); trained on one center only \\
+Ethics & The physician keeps the final decision; data stays inside the
+hospital network; the model is never used without monitoring \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion of the Deployment Phase}
+
+The final model is no longer a notebook result: it is a versioned,
+tested and containerized service, protected by a quality gate that
+encodes our Data Science Objectives, and watched by a drift monitor
+that tells when it must be retrained. The next phase checks whether
+this tool answers the needs of the pathology department.
+
+% ============== CHAPTER 5: CUSTOMER ACCEPTANCE ==============
+\chapter{Customer Acceptance}
+
+The last phase of TDSP checks whether the delivered solution answers
+the Business Objectives of the pathology department defined in
+Chapter~1, and decides how the tool can be used.
+
+\section{Validation Against the Business Objectives}
+
+\begin{table}[H]
+\centering
+\caption{Business Objectives: results and acceptance}
+\label{tab:acceptance}
+\small
+\begin{tabularx}{\textwidth}{p{3.6cm}Xp{2.6cm}}
+\toprule
+\textbf{Business Objective} & \textbf{Evidence} & \textbf{Decision} \\
+\midrule
+BO1 -- reliability of the current approach &
+The published ANN was reproduced: 98.91\% (article: 98.8\%) under
+the same conditions (DSO1) & Accepted \\
+BO2 -- better distinction benign / malignant &
+99.63\% accuracy, never worse than the reproduced approach over 150 runs,
+0 false alarm (DSO2) & Accepted \\
+BO3 -- fewer missed malignant tumors &
+Missed cancers divided by 3 (0.32 vs 1.0 per run); screening mode:
+99.90\% recall; uncertain cases flagged (77\% of the errors caught) (DSO3)
+& Accepted \\
+BO4 -- reliability for other populations &
+Robust to missing values and measurement noise; 94--96\% on generated
+hospitals, but 73\% on difficult cases and sensitive to calibration
+(DSO4) & Conditionally accepted \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conditions of Use}
+
+Based on these results, the tool can be accepted as a
+\textbf{decision-support tool}, with the following conditions:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item The final diagnosis always remains with the cytopathologist;
+    the tool only prioritizes and flags samples.
+    \item The \textbf{screening mode} is recommended for the first
+    reading, because a missed cancer is more serious than a false alarm;
+    the balanced mode can be used for second opinions.
+    \item Every \textbf{uncertain} case ($0.3 < p < 0.7$) and every
+    sample with out-of-range measures must be reviewed manually.
+    \item Before being used in a partner center, the tool must be
+    validated on a sample of local labeled cases, and the drift monitor
+    must be active.
+    \item Any change in the imaging equipment or software must trigger
+    the monitoring and, if needed, a retraining through the pipeline.
+\end{itemize}
+
+\section{Limits of the Project}
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item \textbf{One small dataset:} WDBC has 569 patients from one
+    center; the test set has 86 patients, so one error changes the
+    accuracy by 1.16 points.
+    \item \textbf{Generated populations:} BO4 was evaluated on
+    populations generated with a GMM (realistic according to our check,
+    AUC 0.455), not on real patients from other hospitals.
+    \item \textbf{Borderline cases:} some malignant tumors look benign
+    (patient 66 is missed in 48 of 150 runs); the model cannot replace
+    the expertise needed for these cases.
+    \item \textbf{Measurements, not images:} the tool needs the 30
+    measures already computed from the image; it does not analyze the
+    image itself.
+\end{itemize}
+
+\section{Perspectives}
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item Validate the tool on real data from partner centers
+    (prospective study) to complete BO4.
+    \item Recalibrate the model per center (e.g.\ with a small local
+    sample) to handle calibration differences.
+    \item Work directly on the FNA images (convolutional networks) to
+    remove the manual measurement step.
+    \item Add a feedback loop: the final diagnoses of the
+    cytopathologists are collected and used for retraining.
+\end{itemize}
+
+\section{General Conclusion}
+
+Following the TDSP methodology, this project went from a business need
+of a pathology department to a deployed decision-support tool. We first
+reproduced the reference ANN of Rahman et al.~\cite{rahman2021}
+(98.91\% vs 98.8\%), which established the reliability of the current
+approach. We then improved it with a log transform, an ensemble of
+three ANNs and a prudence rule, reaching 99.63\% accuracy and dividing
+the number of missed cancers by three, with a screening mode that
+reaches 99.90\% recall. Evaluating every model over 150 runs was a key
+lesson: it showed that some promising improvements (data generation,
+SMOTE) were only due to chance. The model remains robust to missing and
+noisy measurements, and an uncertainty zone sends the difficult cases
+to the specialist. Finally, the model was industrialized in an MLOps
+pipeline with automated tests, a quality gate based on our objectives,
+a REST API in Docker and drift monitoring. Its main limit is the
+validation on other real populations, which is the natural next step
+before any clinical use.
+
+
+% ============== REFERENCES ==============
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliography}
+\begin{thebibliography}{9}
+
+\bibitem{rahman2021}
+Rahman et al. (2021).
+\textit{Artificial Neural Network with
+Taguchi Method for Robust Classification
+Model to Improve Classification Accuracy
+of Breast Cancer}.
+PeerJ Computer Science.
+\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC7924699/}
+
+\bibitem{wdbc}
+UCI Machine Learning Repository.
+\textit{Breast Cancer Wisconsin (Diagnostic)}.
+\url{https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic}
+
+\bibitem{street1993}
+Street, W. N., Wolberg, W. H., \& Mangasarian, O. L. (1993).
+\textit{Nuclear feature extraction for breast tumor diagnosis}.
+IS\&T/SPIE International Symposium on Electronic Imaging:
+Science and Technology, Vol. 1905, pp. 861--870.
+
+\bibitem{tdsp}
+Microsoft.
+\textit{The Team Data Science Process lifecycle}.
+Azure Architecture Center.
+\url{https://learn.microsoft.com/en-us/azure/architecture/data-science-process/lifecycle}
+
+\bibitem{smote}
+Chawla, N. V., Bowyer, K. W., Hall, L. O., \& Kegelmeyer, W. P. (2002).
+\textit{SMOTE: Synthetic Minority Over-sampling Technique}.
+Journal of Artificial Intelligence Research, 16, 321--357.
+
+\bibitem{bsmote}
+Han, H., Wang, W.-Y., \& Mao, B.-H. (2005).
+\textit{Borderline-SMOTE: A New Over-Sampling Method in Imbalanced Data Sets Learning}.
+International Conference on Intelligent Computing (ICIC), LNCS 3644, 878--887.
+
+\bibitem{mice}
+van Buuren, S., \& Groothuis-Oudshoorn, K. (2011).
+\textit{mice: Multivariate Imputation by Chained Equations in R}.
+Journal of Statistical Software, 45(3), 1--67.
+
+\bibitem{breiman2001}
+Breiman, L. (2001).
+\textit{Random Forests}.
+Machine Learning, 45, 5--32.
+
+\bibitem{nci}
+National Cancer Institute.
+\textit{Breast Cancer Diagnosis}.
+\url{https://www.cancer.gov/types/breast/diagnosis}
+
+\end{thebibliography}
+
+\end{document}
