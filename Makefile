@@ -1,13 +1,23 @@
 # ===== Neuraxis MLOps pipeline =====
 PYTHON ?= python
 
-.PHONY: help install test train evaluate pipeline simulate predict monitor serve docker-build docker-run mlflow-ui clean
+.PHONY: help install install-dev lint security test train evaluate pipeline simulate predict monitor serve docker-build docker-run compose-up compose-down mlflow-ui clean
 
 help:            ## show the commands
 	@grep -E "^[a-z-]+:.*##" Makefile | sed "s/:.*##/ ->/"
 
 install:         ## install the dependencies
 	$(PYTHON) -m pip install -r requirements.txt
+
+install-dev:     ## install the DevOps / DevSecOps tools (ruff, bandit, pip-audit)
+	$(PYTHON) -m pip install -r requirements-dev.txt
+
+lint:            ## DevOps: check the code quality with Ruff
+	ruff check src api tests
+
+security:        ## DevSecOps: static analysis (Bandit) + vulnerable dependencies (pip-audit)
+	bandit -c pyproject.toml -r src api -ll
+	pip-audit -r requirements-api.txt
 
 test:            ## run the automated tests
 	$(PYTHON) -m pytest -v
@@ -36,10 +46,16 @@ serve:           ## start the API on http://127.0.0.1:8000/docs
 docker-build:    ## build the API image (run `make pipeline` before)
 	docker build -t neuraxis-api .
 
-docker-run:      ## run the API container on port 8000
-	docker run --rm -p 8000:8000 neuraxis-api
+docker-run:      ## run the API container on port 8000 (set NEURAXIS_API_KEY first)
+	docker run --rm -p 8000:8000 -e NEURAXIS_API_KEY=$${NEURAXIS_API_KEY:?set NEURAXIS_API_KEY} neuraxis-api
 
-mlflow-ui:       ## open the MLflow tracking UI on http://127.0.0.1:5000
+compose-up:      ## run the service with Docker Compose (needs a .env file, see .env.example)
+	docker compose up -d --build
+
+compose-down:    ## stop the service
+	docker compose down
+
+mlflow-ui:       ## open the MLflow tracking UI (pip install -r requirements-tracking.txt first)
 	mlflow ui
 
 clean:           ## remove generated files

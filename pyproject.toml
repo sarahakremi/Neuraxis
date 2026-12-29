@@ -1,0 +1,23 @@
+[project]
+name = "neuraxis"
+version = "1.0.0"
+description = "Decision support for breast cancer classification (WDBC) with an ensemble of ANNs"
+requires-python = ">=3.11"
+
+# ---------- DevOps: code quality (lint) ----------
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*.ipynb", "report"]
+
+[tool.ruff.lint]
+# E/W: style, F: errors (unused imports, undefined names), I: import order, B: likely bugs
+select = ["E", "W", "F", "I", "B"]
+ignore = ["B905"]   # zip() without strict= : the lengths are always equal here
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "api"]
+
+# ---------- DevSecOps: static security analysis ----------
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

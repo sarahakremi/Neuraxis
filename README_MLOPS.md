@@ -1,4 +1,4 @@
-# Neuraxis — MLOps pipeline
+# Neuraxis — MLOps, DevOps and DevSecOps pipeline
 
 This folder turns our notebook (`ANN-project-checkpoint.ipynb`) into an **automated pipeline**:
 the model is validated, trained, checked, versioned, served through an API and monitored,
@@ -30,9 +30,11 @@ flowchart LR
 | 5. Serving | `api/app.py` | REST API (`/health`, `/model-info`, `/predict`, `/predict/batch`), `mode` = `balanced` or `screening`, uncertain cases flagged |
 | Batch scoring | `src/predict.py` | predicts a whole CSV file of new samples |
 | 6. Monitoring | `src/monitor.py` | detects data drift (mean shift, values outside the training range) and recommends retraining |
-| Tracking | `src/train.py` | logs every run in **MLflow** (if installed) |
+| Tracking | `src/train.py` | logs every run in **MLflow** (optional: `pip install -r requirements-tracking.txt`) |
 | Tests | `tests/` | data, model, pipeline, API |
-| CI/CD | `.github/workflows/ml-pipeline.yml` | GitHub Actions: tests → training → quality gate → monitoring → Docker image |
+| CI/CD | `.github/workflows/ml-pipeline.yml` | GitHub Actions: lint → security → tests → training → quality gate → monitoring → image scan → image publication |
+| DevOps | `pyproject.toml`, `docker-compose.yml`, `Makefile` | lint rules (Ruff), one-command deployment, image on GitHub Container Registry, releases |
+| DevSecOps | `SECURITY.md`, `.gitleaks.toml`, `.github/dependabot.yml`, `api/app.py`, `Dockerfile` | Bandit, pip-audit, Gitleaks, Trivy, Dependabot, API key, rate limit, non-root container |
 
 ## Run it locally (WSL / Ubuntu)
 
@@ -45,21 +47,31 @@ make simulate         # create demo batches of new samples
 make predict          # batch scoring -> reports/predictions.csv
 make monitor          # drift check
 make serve            # API on http://127.0.0.1:8000/docs
-make mlflow-ui        # experiment tracking on http://127.0.0.1:5000
+make install-dev      # DevOps / DevSecOps tools
+make lint             # code quality (Ruff)
+make security         # Bandit + pip-audit
 ```
 
-With Docker:
+With Docker Compose (one command):
 
 ```bash
 make pipeline
-make docker-build
-make docker-run       # API on http://127.0.0.1:8000/docs
+cp .env.example .env  # then put your own API key in .env
+make compose-up       # API on http://127.0.0.1:8000/docs
+make compose-down
+```
+
+Or pull the image published by the CI:
+
+```bash
+docker pull ghcr.io/sarahakremi/neuraxis-api:latest
+docker run -p 8000:8000 -e NEURAXIS_API_KEY=<your key> ghcr.io/sarahakremi/neuraxis-api:latest
 ```
 
 Example request:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -H "X-API-Key: <your key>" \
      -d '{"mode": "screening", "features": {"mean_radius": 17.99, "mean_texture": 10.38, "...": "the 30 features"}}'
 ```
 
@@ -70,8 +82,25 @@ The workflow runs:
 - **every Monday** (scheduled retraining + monitoring)
 - manually from the **Actions** tab ("Run workflow")
 
-Jobs: **1. Tests** → **2. Train + quality gate + monitoring** (the model and reports are saved as an artifact) → **3. Build and test the Docker image**.
-If the new model is not good enough, the quality gate fails and the workflow stops: a bad model never reaches production.
+- when a **release** is published (e.g. `v1.0.0`): the image gets the version tag and the model is attached to the release
+
+```mermaid
+flowchart LR
+    L[1. Lint<br/>Ruff] --> T[3. Tests<br/>pytest]
+    S[2. Security<br/>Bandit, pip-audit, Gitleaks] --> R
+    T --> R[4. Train + quality gate<br/>+ monitoring]
+    R --> D[5. Docker build<br/>smoke test]
+    D --> V[Trivy scan]
+    V --> P[Publish image<br/>ghcr.io]
+```
+
+If the code is not clean, if a vulnerability or a secret is found, or if the new model is not good enough,
+the workflow stops: **a bad or unsafe model never reaches production**.
+
+## DevSecOps
+
+See [`SECURITY.md`](SECURITY.md). The API requires the `X-API-Key` header (set `NEURAXIS_API_KEY`),
+limits each client to 60 requests per minute, never logs patient data, and runs in a non-root, read-only container.
 
 ## Current model (production)
 

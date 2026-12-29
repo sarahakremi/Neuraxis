@@ -1,0 +1,19 @@
+# One command to run the decision-support service:
+#   cp .env.example .env   (then put your own key in .env)
+#   docker compose up -d   ->  http://localhost:8000/docs
+# Image: built locally, or pulled from GitHub Container Registry (published by the CI)
+services:
+  api:
+    image: ghcr.io/sarahakremi/neuraxis-api:latest
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      NEURAXIS_API_KEY: ${NEURAXIS_API_KEY:?set NEURAXIS_API_KEY in .env}
+      NEURAXIS_RATE_LIMIT: ${NEURAXIS_RATE_LIMIT:-60}
+    read_only: true            # security: the container cannot change its own files
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

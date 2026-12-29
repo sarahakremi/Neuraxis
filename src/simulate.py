@@ -4,9 +4,6 @@ Run:  python -m src.simulate                -> data/new_samples.csv (normal batc
       python -m src.simulate --drift        -> data/drifted_samples.csv (simulated drift)
 """
 import argparse
-from pathlib import Path
-
-import numpy as np
 
 from src.config import ROOT
 from src.data import load_wdbc

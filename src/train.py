@@ -103,7 +103,8 @@ def main(config_path=None):
         },
         "training_time_s": round(time.time() - t0, 1),
     }
-    metadata["reference_stats"] = {k: {f: float(v) for f, v in d.items()} for k, d in metadata["reference_stats"].items()}
+    metadata["reference_stats"] = {k: {f: float(v) for f, v in d.items()}
+                                   for k, d in metadata["reference_stats"].items()}
 
     models_dir = Path(cfg["paths"]["models_dir"])
     save_model(model, metadata, models_dir / "candidate")

@@ -107,8 +107,13 @@ Based on the Taguchi Method
 \vspace{1.8cm}
 
 \begin{tabular}{rl}
-\textbf{Prepared by:} & Student Name(s) \\[0.4cm]
-\textbf{Supervised by:} & Professor Name \\[0.4cm]
+\textbf{Prepared by:} & Sarah Akremi \\
+ & Emna Laouini \\
+ & Maram Ghazel \\
+ & Hiba Dogui \\
+ & Dhouha Belhaj \\
+ & Eslem Zen \\[0.4cm]
+\textbf{Supervised by:} & Wiem Trabelsi \\[0.4cm]
 \textbf{Methodology:} & TDSP \\
 \end{tabular}
 
@@ -223,7 +228,7 @@ Modeling & Feature engineering (log transform, class balancing,
 data generation), ANN training and optimization (Taguchi,
 ensembles), robustness check, evaluation, explainability \\
 Deployment & Automated MLOps pipeline, REST API, Docker,
-monitoring \\
+monitoring, DevOps (CI/CD) and DevSecOps (security checks) \\
 Customer Acceptance & Validation of the results against the
 Business Objectives \\
 \bottomrule
@@ -1363,7 +1368,10 @@ reliable over time. Instead of running the notebook by hand, we built
 an \textbf{automated MLOps pipeline} (project \textit{Neuraxis}) that
 validates the data, trains the model, checks it against the Data
 Science Objectives, versions it, serves it through a REST API packaged
-with \textbf{Docker}, and monitors the new data.
+with \textbf{Docker}, and monitors the new data. The pipeline is
+completed by \textbf{DevOps} practices (lint, continuous integration and
+delivery, image registry, releases) and by \textbf{DevSecOps} checks
+(code, dependencies, secrets and image scanned at every run).
 
 \section{Architecture of the MLOps Pipeline}
 
@@ -1525,8 +1533,8 @@ tool on any server with two commands, without installing Python:
 
 \begin{small}
 \begin{verbatim}
-docker build -t neuraxis-api .
-docker run -p 8000:8000 neuraxis-api      # http://localhost:8000/docs
+cp .env.example .env        # put the hospital's own API key in .env
+docker compose up -d        # http://localhost:8000/docs
 \end{verbatim}
 \end{small}
 
@@ -1557,24 +1565,118 @@ normal batch gave no alert. This
 monitoring complements the uncertainty zone: the zone works patient by
 patient, the drift check works on a whole batch.
 
-\section{Automation with CI/CD}
+\section{DevOps: Continuous Integration and Delivery}
 
-The pipeline is automated with \textbf{GitHub Actions}. The workflow
-runs at every push or pull request, every Monday (scheduled retraining
-and monitoring), or manually. It has three jobs:
+MLOps manages the life cycle of the model; \textbf{DevOps} manages the
+life cycle of the code and of the service around it. Every change is
+integrated, checked and delivered automatically by a \textbf{GitHub
+Actions} workflow, which runs at every push or pull request, every
+Monday (scheduled retraining), at each release, or manually
+(Figure~\ref{fig:cicd}).
 
-\begin{enumerate}[leftmargin=*,itemsep=3pt]
-    \item \textbf{Tests} (\texttt{pytest}): data validation, model,
-    prudence rule, 70/15/15 split, pipeline, API;
-    \item \textbf{Training + quality gate + monitoring}: the model and
-    the reports are saved as an artifact of the workflow;
-    \item \textbf{Docker}: the API image is built and tested
-    (\texttt{/health}, \texttt{/model-info}).
-\end{enumerate}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    box/.style={rectangle, rounded corners=3pt, fill=#1, text=white,
+                font=\footnotesize\bfseries, align=center,
+                minimum width=2.2cm, minimum height=1.05cm},
+    box/.default=navy!85,
+    one/.style={-{Latex[length=2.2mm]}, line width=1pt, color=navy!70},
+    node distance=0.45cm
+]
+\node[box] (l) {1. Lint\\Ruff};
+\node[box=accent!85, below=0.5cm of l] (s) {2. Security\\Bandit, pip-audit,\\Gitleaks};
+\node[box, right=of l] (t) {3. Tests\\pytest};
+\node[box, right=1.6cm of t, yshift=-0.8cm] (r) {4. Train +\\quality gate\\+ monitoring};
+\node[box, right=of r] (d) {5. Docker build\\+ smoke test};
+\node[box=accent!85, right=of d] (v) {Trivy\\image scan};
+\node[box=green!40!black, right=of v] (p) {Publish image\\ghcr.io\\+ release};
+\draw[one] (l) -- (t);
+\draw[one] (t) -| ([xshift=-0.7cm]r.west) -- (r.west);
+\draw[one] (s) -| ([xshift=-0.7cm]r.west);
+\draw[one] (r) -- (d);
+\draw[one] (d) -- (v);
+\draw[one] (v) -- (p);
+\end{tikzpicture}%
+}
+\caption{CI/CD workflow: MLOps, DevOps (blue, green) and DevSecOps (red) steps}
+\label{fig:cicd}
+\end{figure}
 
-Locally, the same steps are run with a \texttt{Makefile}
-(\texttt{make test}, \texttt{make pipeline}, \texttt{make serve},
-\texttt{make docker-build}, \dots), which we used under WSL (Ubuntu).
+\begin{table}[H]
+\centering
+\caption{DevOps practices of the project}
+\label{tab:devops}
+\small
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Practice} & \textbf{Implementation} \\
+\midrule
+Code quality & \textbf{Ruff} checks style, unused imports, undefined names and
+likely bugs at every push (\texttt{make lint}) \\
+Continuous integration & 16 automated tests (data validation, model, prudence rule,
+split, pipeline, API, security of the API) run before any training \\
+Continuous delivery & After the quality gate, the image is built, tested and
+published on \textbf{GitHub Container Registry}
+(\texttt{ghcr.io/sarahakremi/neuraxis-api}), tagged \texttt{latest} and with
+the commit \\
+Versioning & Each \textbf{GitHub release} (e.g.\ \texttt{v1.0.0}) gives the
+image a version tag and attaches the trained model and its reports \\
+One-command deployment & \textbf{Docker Compose} starts the service with its
+configuration (\texttt{docker compose up -d}) \\
+Reproducibility & A \texttt{Makefile} runs every step locally, as in the CI
+(\texttt{make lint}, \texttt{make test}, \texttt{make pipeline}, \dots) \\
+Collaboration & The \texttt{main} branch is protected: changes go through a
+pull request and the workflow must pass before merging \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{DevSecOps: Security in the Pipeline}
+
+The tool processes medical measurements, so security cannot be added at
+the end: it is checked at every run of the pipeline (\textbf{DevSecOps}).
+If a vulnerability or a secret is found, the workflow fails, like for a
+bad model.
+
+\begin{table}[H]
+\centering
+\caption{DevSecOps checks}
+\label{tab:devsecops}
+\small
+\begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Check} & \textbf{Tool} & \textbf{What it protects against} \\
+\midrule
+Static analysis & Bandit & dangerous Python code (injections, unsafe calls) \\
+Dependencies & pip-audit & libraries with known vulnerabilities (CVE) \\
+Secrets & Gitleaks & passwords, tokens or keys committed by mistake,
+in the whole history \\
+Container image & Trivy & vulnerable OS packages and libraries in the image;
+results sent to the GitHub Security tab \\
+Updates & Dependabot & weekly pull requests for outdated or vulnerable
+dependencies (model libraries stay pinned) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The service itself is also protected:
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+    \item \textbf{API key}: every route except \texttt{/health} requires
+    the \texttt{X-API-Key} header; the key is read from the environment
+    (\texttt{.env} file, never committed);
+    \item \textbf{rate limit}: 60 requests per minute and per client;
+    \item \textbf{input validation}: the 30 features are checked and a
+    batch is limited to 500 samples;
+    \item \textbf{privacy}: the logs contain only the route, the status
+    code and the duration, never patient data (checked by a test);
+    \item \textbf{hardened container}: non-root user, read-only file
+    system, \texttt{no-new-privileges}, OS security updates;
+    \item \textbf{security policy}: a \texttt{SECURITY.md} file explains
+    the checks and how to report a vulnerability.
+\end{itemize}
 
 \section{Model Card}
 
@@ -1621,7 +1723,9 @@ hospital network; the model is never used without monitoring \\
 The final model is no longer a notebook result: it is a versioned,
 tested and containerized service, protected by a quality gate that
 encodes our Data Science Objectives, and watched by a drift monitor
-that tells when it must be retrained. The next phase checks whether
+that tells when it must be retrained. DevOps delivers every change
+automatically, and DevSecOps makes sure that no vulnerable code,
+library, secret or image reaches the hospital. The next phase checks whether
 this tool answers the needs of the pathology department.
 
 % ===== CHAPTER 5: CUSTOMER ACCEPTANCE =====
@@ -1725,7 +1829,10 @@ SMOTE) were only due to chance. The model remains robust to missing and
 noisy measurements, and an uncertainty zone sends the difficult cases
 to the specialist. Finally, the model was industrialized in an MLOps
 pipeline with automated tests, a quality gate based on our objectives,
-a REST API in Docker and drift monitoring. Its main limit is the
+a REST API in Docker and drift monitoring, completed by DevOps
+(continuous integration and delivery, image registry, releases) and
+DevSecOps (code, dependency, secret and image scans, hardened API and
+container). Its main limit is the
 validation on other real populations, which is the natural next step
 before any clinical use.
 

@@ -1,5 +1,7 @@
 # Neuraxis — Breast Cancer Classification with an Artificial Neural Network
 
+[![ML pipeline](https://github.com/sarahakremi/Neuraxis/actions/workflows/ml-pipeline.yml/badge.svg)](https://github.com/sarahakremi/Neuraxis/actions/workflows/ml-pipeline.yml)
+
 Academic project · **Advanced Machine Learning** · ESPRIT School of Engineering · 2026–2027
 
 We reproduce and improve the ANN of **Rahman et al. (2021)** (*PeerJ Computer Science*, 98.8% accuracy on WDBC)
@@ -48,9 +50,14 @@ early stopping on the validation loss) → **prudence rule** (malignant if at le
 │   └── simulate.py    # demo batches (normal / drifted)
 ├── api/app.py                      # FastAPI REST API
 ├── tests/                          # pytest
-├── Dockerfile                      # API image
+├── Dockerfile                      # API image (non-root)
+├── docker-compose.yml              # one-command deployment
 ├── Makefile                        # one command per step
-└── .github/workflows/ml-pipeline.yml   # CI/CD with GitHub Actions
+├── pyproject.toml                  # lint (Ruff) and security (Bandit) settings
+├── SECURITY.md                     # security policy (DevSecOps)
+└── .github/
+    ├── workflows/ml-pipeline.yml   # CI/CD with GitHub Actions
+    └── dependabot.yml              # automatic dependency updates
 ```
 
 ## Data
@@ -80,20 +87,22 @@ make simulate     # demo batches of new samples
 make predict      # batch scoring -> reports/predictions.csv
 make monitor      # drift check
 make serve        # API on http://127.0.0.1:8000/docs
+make lint         # code quality (Ruff)
+make security     # Bandit + pip-audit (after make install-dev)
 ```
 
-With Docker:
+With Docker Compose:
 
 ```bash
 make pipeline
-make docker-build
-make docker-run   # API on http://127.0.0.1:8000/docs
+cp .env.example .env   # put your own API key in .env
+make compose-up        # API on http://127.0.0.1:8000/docs
 ```
 
 Example request:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" \
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -H "X-API-Key: <your key>" \
      -d '{"mode": "screening", "features": {"mean_radius": 17.99, "...": "the 30 features"}}'
 ```
 
@@ -101,11 +110,19 @@ Two decision modes: **balanced** (threshold 0.5, best accuracy) and **screening*
 (threshold chosen on the validation set, highest recall). Each answer flags uncertain cases
 and measures outside the training range. More details in [`README_MLOPS.md`](README_MLOPS.md).
 
-## CI/CD
+## CI/CD: MLOps + DevOps + DevSecOps
 
-The GitHub Actions workflow runs on every push, every Monday, or manually:
-**tests → training → quality gate → drift monitoring → Docker image build and smoke test**.
-A model that does not meet DSO1–DSO3 is rejected and never reaches production.
+The GitHub Actions workflow runs on every push and pull request, every Monday, on each release, or manually:
+
+**lint (Ruff) → security (Bandit, pip-audit, Gitleaks) → tests → training → quality gate → drift monitoring → Docker build → image scan (Trivy) → publication on GitHub Container Registry**
+
+A model that does not meet DSO1–DSO3, code with a vulnerability or a committed secret, or an image with a critical
+vulnerability never reaches production. Dependabot opens weekly pull requests for outdated dependencies.
+
+## Security
+
+The API requires an API key (`X-API-Key`), limits each client to 60 requests per minute, validates every input,
+never logs patient data, and runs in a non-root, read-only container inside the hospital network. See [`SECURITY.md`](SECURITY.md).
 
 ## Limits
 
@@ -122,4 +139,6 @@ PeerJ Computer Science.
 
 ## Team
 
-ESPRIT School of Engineering — Advanced Machine Learning, 2026–2027.
+Sarah Akremi · Emna Laouini · Maram Ghazel · Hiba Dogui · Dhouha Belhaj · Eslem Zen
+
+Supervised by **Wiem Trabelsi** — ESPRIT School of Engineering, Advanced Machine Learning, 2026–2027.

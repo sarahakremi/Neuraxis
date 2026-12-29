@@ -1,0 +1,2 @@
+# optional: experiment tracking with MLflow (not part of the deployed image)
+mlflow>=2.17.0

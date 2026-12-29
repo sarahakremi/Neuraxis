@@ -20,7 +20,7 @@ def main(argv=None):
     df = pd.read_csv(args.input)
     service = PredictionService()
     preds = pd.DataFrame(service.predict(df, mode=args.mode))
-    preds["out_of_range_features"] = preds["out_of_range_features"].apply(lambda l: ";".join(l))
+    preds["out_of_range_features"] = preds["out_of_range_features"].apply(lambda names: ";".join(names))
     id_cols = [c for c in df.columns if c not in service.features]
     out = pd.concat([df[id_cols].reset_index(drop=True), preds], axis=1)
 
