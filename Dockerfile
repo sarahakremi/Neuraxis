@@ -2,6 +2,10 @@
 # Build it after `make pipeline` (it needs models/production/)
 FROM python:3.11-slim
 
+# links the image published on ghcr.io to the GitHub repository
+LABEL org.opencontainers.image.source="https://github.com/sarahakremi/Neuraxis" \
+      org.opencontainers.image.description="Neuraxis - breast cancer decision-support API"
+
 # security: OS security updates + recent pip/setuptools (scanned by Trivy in the CI)
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
