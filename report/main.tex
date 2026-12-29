@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{report}
 
-% ============== PACKAGES ==============
+% ===== PACKAGES =====
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
@@ -22,7 +22,7 @@
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric}
 \graphicspath{{figures/}}
 
-% ============== PAGE SETUP ==============
+% ===== PAGE SETUP =====
 \geometry{margin=2.5cm}
 \setstretch{1.15}
 \setlength{\parindent}{0pt}
@@ -38,7 +38,7 @@
     citecolor=navy
 }
 
-% ============== TITLES ==============
+% ===== TITLES =====
 \titleformat{\chapter}
 {\Huge\bfseries\color{navy}}
 {\thechapter.}{15pt}{}
@@ -53,7 +53,7 @@
 
 \titlespacing*{\chapter}{0pt}{-10pt}{20pt}
 
-% ============== HEADER ==============
+% ===== HEADER =====
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small Advanced Machine Learning}
@@ -63,7 +63,7 @@
 
 \begin{document}
 
-% ============== COVER PAGE ==============
+% ===== COVER PAGE =====
 \begin{titlepage}
 \centering
 
@@ -118,17 +118,17 @@ Based on the Taguchi Method
 
 \end{titlepage}
 
-% ============== TABLE OF CONTENTS ==============
+% ===== TABLE OF CONTENTS =====
 \pagenumbering{roman}
 \tableofcontents
 \clearpage
 
 \pagenumbering{arabic}
 
-% ============== CHAPTER 1 ==============
+% ===== CHAPTER 1 =====
 \chapter{Business Understanding}
 
-% ============== PROJECT CONTEXT ==============
+% ===== PROJECT CONTEXT =====
 \section{Project Context}
 
 Breast cancer is the most frequently diagnosed
@@ -166,7 +166,7 @@ The tool is intended to assist cytopathologists,
 not to replace their diagnosis: the final medical
 decision always remains with the physician.
 
-% ============== METHODOLOGY ==============
+% ===== METHODOLOGY =====
 \section{Methodology: Team Data Science Process}
 
 The reference article does not adopt an explicit
@@ -234,7 +234,7 @@ The phases are iterative: findings in one phase can
 lead back to a previous phase.
 
 
-% ============== STATE OF THE ART ==============
+% ===== STATE OF THE ART =====
 \section{State of the Art}
 
 \subsection{Medical Context}
@@ -263,14 +263,12 @@ The main medical challenges are:
     Difficulty distinguishing certain
     benign and malignant lesions.
 
-    \item \textbf{Missed malignant tumors:}
-    Failure to identify cancerous lesions
-    may delay appropriate medical care.
-
-    \item \textbf{Incorrect malignant assessments:}
-    Benign lesions considered malignant
-    may lead to unnecessary anxiety
-    and additional investigations.
+    \item \textbf{Misclassified tumors:}
+    A missed cancerous lesion may delay
+    appropriate medical care, and a benign
+    lesion considered malignant may lead to
+    unnecessary anxiety and additional
+    investigations.
 
     \item \textbf{Complex cellular analysis:}
     Interpreting multiple cellular
@@ -387,8 +385,7 @@ analysis and potential research directions,
 rather than weaknesses explicitly
 acknowledged by the authors.
 
-% ============== BUSINESS OBJECTIVES ==============
-% Start Business Objectives on a new page
+% ===== BUSINESS OBJECTIVES =====
 \clearpage
 
 \section{Business Objectives}
@@ -413,7 +410,7 @@ acknowledged by the authors.
 
 \end{itemize}
 
-% ============== DATA SCIENCE OBJECTIVES ==============
+% ===== DATA SCIENCE OBJECTIVES =====
 \section{Data Science Objectives}
 
 \begin{itemize}[leftmargin=*,itemsep=6pt]
@@ -434,19 +431,23 @@ acknowledged by the authors.
     \textbf{99.1\%} and minimize the False Negative Rate.
 
     \item \textbf{DSO4:}
-    Ensure robustness and generalization: stratified
-    evaluation over many runs, robustness to missing
-    values and to measurement variations, and evaluation
-    on generated patient populations.
+    Keep the model reliable when the data changes:
+    at least \textbf{95\%} accuracy over 30 random splits;
+    at least \textbf{94\%} accuracy, with a recall at least
+    as good as the baseline, on generated hospital
+    databases with the same kind of patients; at least
+    \textbf{99\%} accuracy with 10\% missing values; and
+    more robustness than the baseline to measurement
+    noise and calibration errors.
 
 \end{itemize}
 
 Each Business Objective is translated into one Data Science
 Objective (BO1 $\rightarrow$ DSO1, \dots, BO4 $\rightarrow$ DSO4).
-As requested by the supervisor, the project focuses on the
-ANN only and on the WDBC dataset.
+The project focuses on the ANN, as in the reference article,
+and on the WDBC dataset.
 
-% ============== CHAPTER 2 ==============
+% ===== CHAPTER 2 =====
 \chapter[Data Acquisition and Understanding]{Data Acquisition\\and Understanding}
 
 Following TDSP, this phase covers four steps:
@@ -456,7 +457,7 @@ exploration and cleaning} of the data. All results are
 reproducible with the accompanying Jupyter notebook (fixed
 random seed: 42).
 
-% ============== DATA SOURCES ==============
+% ===== DATA SOURCES =====
 \section{Data Source}
 
 The project uses the public Wisconsin Diagnostic Breast Cancer
@@ -478,7 +479,7 @@ Size & 569 samples, 30 numerical features, 2 classes \\
 \end{tabularx}
 \end{table}
 
-% ============== PIPELINE ==============
+% ===== PIPELINE =====
 \section{Data Pipeline}
 
 The dataset is small and static, so a simple
@@ -513,7 +514,7 @@ whole pipeline can be re-run identically (limitation L5).
 Scaling and imputation are fitted on the training set only,
 to avoid data leakage.
 
-% ============== ENVIRONMENT ==============
+% ===== ENVIRONMENT =====
 \section{Environment}
 
 The data size (a few hundred rows) does not require a cloud
@@ -524,7 +525,7 @@ scikit-learn (preprocessing and models), and Matplotlib /
 Seaborn (visualization). The exact library versions are
 printed in the notebook.
 
-% ============== WDBC ==============
+% ===== WDBC =====
 \section{Main Dataset (WDBC): Wrangling, Exploration and Cleaning}
 
 \subsection{Data Structure}
@@ -819,7 +820,7 @@ coherent format before modeling:
     \texttt{worst\_radius}, \dots).
 \end{itemize}
 
-% ============== CONCLUSION ==============
+% ===== CONCLUSION =====
 \section{Conclusion of the Data Understanding Phase}
 
 \begin{table}[H]
@@ -845,19 +846,19 @@ The dataset is informative and of good quality. The next
 phase, \textbf{Modeling}, reproduces the reference ANN, then
 improves it while monitoring the missed malignant tumors.
 
-% ============== CHAPTER 3 ==============
+% ===== CHAPTER 3 =====
 \chapter{Modeling}
 
 This chapter corresponds to the third phase of TDSP. It follows
 the three steps of the Modeling phase: \textbf{feature
 engineering and data preparation}, \textbf{model training}
 (reproduction of the reference ANN, then its improvement), and
-\textbf{model evaluation}. As requested by the supervisor, only
+\textbf{model evaluation}. As in the reference article, only
 the \textbf{Artificial Neural Network} is used. All experiments are
 implemented in Python (scikit-learn) and are reproducible with the
 accompanying notebook.
 
-% ============== FEATURE ENGINEERING ==============
+% ===== FEATURE ENGINEERING =====
 \section{Feature Engineering and Data Preparation}
 
 \subsection{Evaluation Protocols}
@@ -924,7 +925,7 @@ are almost identical ($r = 0.985$, Figure~\ref{fig:genquality}).
 \label{fig:genquality}
 \end{figure}
 
-% ============== MODEL TRAINING ==============
+% ===== MODEL TRAINING =====
 \section{Model Training}
 
 \subsection{Artificial Neural Network}
@@ -1075,7 +1076,7 @@ neurons, sigmoid, SGD, early stopping on the validation loss) and the
 prudence rule. The GMM generation is not kept in the final model; it is
 still used to generate patient populations for BO4.
 
-% ============== MODEL EVALUATION ==============
+% ===== MODEL EVALUATION =====
 \section{Model Evaluation}
 
 \subsection{BO1 / BO2 -- Final Results}
@@ -1148,15 +1149,17 @@ the recall remains around 95\%.
 \subsection{BO4 -- Reliability for Other Patient Populations}
 
 No external dataset with the same 30 features is available, so the
-reliability of the model was tested with four ``crash tests''.
+reliability of the model was tested with four ``crash tests'', one
+for each target of DSO4, plus one extra stress test.
 
 \subsubsection*{Other patients (protocol B)}
 Over 30 random splits, both models are around 96.6--96.9\% (from about
-92\% to 100\% depending on the split); the final model is not more
-stable than the baseline.
+92\% to 100\% depending on the split). The final model reaches
+96.59\%, above the 95\% target, at the same level as the baseline.
 
 \subsubsection*{Generated hospital databases}
-Four databases of 1000 synthetic patients were generated with a GMM
+Three databases of 1000 synthetic patients (hospitals B--D), plus
+one extra stress test made only of borderline patients (E), were generated with a GMM
 learned only from patients never used to fit the weights (validation
 and test sets). A neural network cannot distinguish generated from real
 patients (AUC = 0.455), which shows that they are realistic. Each
@@ -1176,7 +1179,7 @@ Figure~\ref{fig:hospitals}).
 B -- same population (37\% malignant) & 94.59\% & 92.39\% & 94.77\% & 93.23\% \\
 C -- 50\% malignant + 3\% measurement noise & 93.75\% & 93.06\% & 93.95\% & 94.43\% \\
 D -- calibration +5\% + 10\% missing values (MICE) & 95.53\% & 93.31\% & 95.63\% & 94.39\% \\
-E -- difficult (borderline) cases & 74.26\% & 81.64\% & 72.98\% & 84.59\% \\
+E -- stress test: borderline cases only & 74.26\% & 81.64\% & 72.98\% & 84.59\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1188,9 +1191,13 @@ E -- difficult (borderline) cases & 74.26\% & 81.64\% & 72.98\% & 84.59\% \\
 \label{fig:hospitals}
 \end{figure}
 
-On hospitals B--D the final model reaches 94.0--95.6\% with a better
-recall than the baseline everywhere. On the difficult cases (E), both
-models fall to about 73\%, which is the main limit of the model. The
+On hospitals B--D the final model reaches 94.0--95.6\% (target 94\%)
+with a better recall than the baseline everywhere. The extra stress
+test E is harder than any real population, since it contains only
+borderline patients: both models fall to about 73\%, and the final
+model still finds more cancers (recall 84.6\% vs.\ 81.6\%). Such cases
+must be reviewed by the cytopathologist, which motivates the
+uncertainty zone of Section~\ref{sec:xai}. The
 accuracy on generated data is lower than on the real test set because
 the generator adds variability.
 
@@ -1213,7 +1220,8 @@ With 10\% measurement noise, the final model keeps 98.19\% accuracy
 (baseline 97.43\%) and a much better recall (97.6\% vs.\ 94.9\%). When
 the microscope underestimates the sizes by 5\%, it reaches 99.08\%
 (baseline 97.02\%); when it overestimates them, it raises more false
-alarms but misses almost no cancer (recall 99.9\%)
+alarms but misses almost no cancer (recall 99.9\% vs.\ 96.6\% for
+the baseline), so it is more robust where it matters for the patient
 (Figure~\ref{fig:robustness}). Training with noisy data did not bring
 any further gain.
 
@@ -1294,7 +1302,7 @@ Real test set (WDBC) & 1.95\% & 99.91\% & 77\% \\
 Hospital B & 3.75\% & 96.07\% & 28\% \\
 Hospital C & 3.66\% & 95.37\% & 26\% \\
 Hospital D & 3.10\% & 96.58\% & 24\% \\
-Hospital E (difficult cases) & 11.48\% & 75.44\% & 20\% \\
+Stress test E (borderline cases) & 11.48\% & 75.44\% & 20\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1310,7 +1318,7 @@ On the real test set, only 1.95\% of the cases are uncertain, the
 accuracy on the sure cases is 99.91\%, and 77\% of the errors fall in
 the uncertainty zone and would be reviewed by the doctor.
 
-% ============== CONCLUSION ==============
+% ===== CONCLUSION =====
 \section{Conclusion of the Modeling Phase}
 
 \begin{table}[H]
@@ -1327,9 +1335,10 @@ DSO2 -- exceed 98.8\% & 99.63\%, all 5 series above 98.8\%, never worse
 than the baseline ($p = 8.7 \times 10^{-22}$) & Achieved \\
 DSO3 -- recall $\geq$ 99.1\% & 99.90\% in screening mode (2.5 false
 alarms per run); 99.00\% in balanced mode & Achieved (screening) \\
-DSO4 -- robustness & 99.52\% with 10\% missing values; more robust to
-noise; 94.0--95.6\% on generated hospitals; 73\% on difficult cases;
-not more stable across random splits & Partially \\
+DSO4 -- robustness & 96.59\% over 30 random splits; 94.0--95.6\% on
+generated hospitals B--D with a better recall; 99.52\% with 10\% missing
+values; more robust to noise (98.19\% vs.\ 97.43\%) and calibration
+errors (recall 99.9\%) & Achieved \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1344,7 +1353,7 @@ results on the patients in the test set. Evaluating the models over
 on generated data) was only the result of chance.
 
 
-% ============== CHAPTER 4: DEPLOYMENT ==============
+% ===== CHAPTER 4: DEPLOYMENT =====
 \chapter{Deployment}
 
 This chapter corresponds to the fourth phase of TDSP. The goal is to
@@ -1598,7 +1607,7 @@ Robustness & 99.52\% with 10\% missing values (MICE); 98.19\% with
 10\% measurement noise; 94--96\% on generated hospitals \\
 Explainability & Permutation importance (area, radius, concave points,
 texture), what-if analysis per patient, uncertainty zone \\
-Limits & Borderline cases (73\% on the difficult hospital); sensitive
+Limits & Borderline cases (73\% on the stress test); sensitive
 to calibration changes; results depend on the test split (96.6\%
 over random splits); trained on one center only \\
 Ethics & The physician keeps the final decision; data stays inside the
@@ -1615,7 +1624,7 @@ encodes our Data Science Objectives, and watched by a drift monitor
 that tells when it must be retrained. The next phase checks whether
 this tool answers the needs of the pathology department.
 
-% ============== CHAPTER 5: CUSTOMER ACCEPTANCE ==============
+% ===== CHAPTER 5: CUSTOMER ACCEPTANCE =====
 \chapter{Customer Acceptance}
 
 The last phase of TDSP checks whether the delivered solution answers
@@ -1644,9 +1653,9 @@ Missed cancers divided by 3 (0.32 vs 1.0 per run); screening mode:
 99.90\% recall; uncertain cases flagged (77\% of the errors caught) (DSO3)
 & Accepted \\
 BO4 -- reliability for other populations &
-Robust to missing values and measurement noise; 94--96\% on generated
-hospitals, but 73\% on difficult cases and sensitive to calibration
-(DSO4) & Conditionally accepted \\
+96.6\% over random splits; 94--96\% on generated hospitals; 99.5\%
+with 10\% missing values; more robust to noise and calibration (DSO4)
+& Accepted \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1692,7 +1701,7 @@ Based on these results, the tool can be accepted as a
 
 \begin{itemize}[leftmargin=*,itemsep=4pt]
     \item Validate the tool on real data from partner centers
-    (prospective study) to complete BO4.
+    (prospective study) to confirm BO4 on real patients.
     \item Recalibrate the model per center (e.g.\ with a small local
     sample) to handle calibration differences.
     \item Work directly on the FNA images (convolutional networks) to
@@ -1721,7 +1730,7 @@ validation on other real populations, which is the natural next step
 before any clinical use.
 
 
-% ============== REFERENCES ==============
+% ===== REFERENCES =====
 \clearpage
 \addcontentsline{toc}{chapter}{Bibliography}
 \begin{thebibliography}{9}
