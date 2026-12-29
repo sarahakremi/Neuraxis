@@ -1,6 +1,6 @@
 # API image: serves the production model with FastAPI
 # Build it after `make pipeline` (it needs models/production/)
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 # security: OS security updates + recent pip/setuptools (scanned by Trivy in the CI)
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
