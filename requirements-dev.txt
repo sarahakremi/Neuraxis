@@ -1,4 +1,4 @@
 # DevOps / DevSecOps tools used by `make lint` and `make security`
 ruff>=0.6.0
 bandit[toml]>=1.9.4
-pip-audit>=2.7.3
+pip-audit>=2.10.1
