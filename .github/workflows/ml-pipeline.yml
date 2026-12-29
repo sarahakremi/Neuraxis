@@ -131,7 +131,7 @@ jobs:
           curl -sf -H "X-API-Key: ci-key" http://localhost:8000/model-info > /dev/null
           docker stop api
       - name: Trivy - scan the image (report)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0 (pinned by commit)
         with:
           image-ref: neuraxis-api:ci
           format: sarif
@@ -145,7 +145,7 @@ jobs:
         with:
           sarif_file: trivy.sarif
       - name: Trivy - fail on critical vulnerabilities that have a fix
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0 (pinned by commit)
         with:
           image-ref: neuraxis-api:ci
           severity: CRITICAL
