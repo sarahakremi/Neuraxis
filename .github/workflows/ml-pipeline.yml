@@ -5,14 +5,60 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch:            # run it manually from the "Actions" tab
+  release:
+    types: [published]         # a GitHub release (e.g. v1.0.0) publishes a versioned image
+  workflow_dispatch:           # run it manually from the "Actions" tab
   schedule:
-    - cron: "0 6 * * 1"         # every Monday at 06:00 UTC: retrain + monitoring
+    - cron: "0 6 * * 1"        # every Monday at 06:00 UTC: retrain + monitoring + security scan
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/neuraxis-api
 
 jobs:
-  test:
-    name: 1. Tests
+  # ---------------- DevOps: code quality ----------------
+  lint:
+    name: 1. Lint (Ruff)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "ruff>=0.6.0"
+      - run: ruff check src api tests
+
+  # ---------------- DevSecOps: security scans ----------------
+  security:
+    name: 2. Security (Bandit, pip-audit, Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # Gitleaks scans the whole history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - name: Bandit - static analysis of the code
+        run: bandit -c pyproject.toml -r src api -ll
+      - name: pip-audit - known vulnerabilities in the dependencies
+        run: |
+          pip-audit -r requirements-api.txt
+          pip-audit -r requirements.txt
+      - name: Gitleaks - secrets in the repository
+        if: github.event_name != 'release'
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ---------------- tests ----------------
+  test:
+    name: 3. Tests
+    runs-on: ubuntu-latest
+    needs: lint
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,9 +68,10 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -v
 
+  # ---------------- MLOps: training + quality gate ----------------
   train:
-    name: 2. Train + quality gate + monitoring
-    needs: test
+    name: 4. Train + quality gate + monitoring
+    needs: [test, security]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,11 +104,16 @@ jobs:
             models/registry.json
             reports/
 
+  # ---------------- DevOps + DevSecOps: image ----------------
   docker:
-    name: 3. Build and test the API image
+    name: 5. Build, scan (Trivy) and publish the API image
     needs: train
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write          # attach the model to the GitHub release
+      packages: write          # publish the image on GitHub Container Registry
+      security-events: write   # send the Trivy results to the Security tab
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -69,11 +121,54 @@ jobs:
           name: model-and-reports
           path: .
       - name: Build image
-        run: docker build -t neuraxis-api .
-      - name: Smoke test
+        run: docker build -t neuraxis-api:ci .
+      - name: Smoke test (API key required)
         run: |
-          docker run -d -p 8000:8000 --name api neuraxis-api
+          docker run -d -p 8000:8000 -e NEURAXIS_API_KEY=ci-key --name api neuraxis-api:ci
           for i in $(seq 1 20); do curl -sf http://localhost:8000/health && break || sleep 2; done
           curl -sf http://localhost:8000/health
-          curl -sf http://localhost:8000/model-info > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/model-info)" = "401"
+          curl -sf -H "X-API-Key: ci-key" http://localhost:8000/model-info > /dev/null
           docker stop api
+      - name: Trivy - scan the image (report)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: neuraxis-api:ci
+          format: sarif
+          output: trivy.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+      - name: Send the Trivy report to the Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        continue-on-error: true
+        with:
+          sarif_file: trivy.sarif
+      - name: Trivy - fail on critical vulnerabilities that have a fix
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: neuraxis-api:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Publish the image on GitHub Container Registry
+        if: github.ref == 'refs/heads/main' || github.event_name == 'release'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          IMAGE=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          docker tag neuraxis-api:ci $IMAGE:sha-${GITHUB_SHA::7}
+          docker push $IMAGE:sha-${GITHUB_SHA::7}
+          if [ "${{ github.event_name }}" = "release" ]; then
+            docker tag neuraxis-api:ci $IMAGE:${{ github.event.release.tag_name }}
+            docker push $IMAGE:${{ github.event.release.tag_name }}
+          fi
+          docker tag neuraxis-api:ci $IMAGE:latest
+          docker push $IMAGE:latest
+          echo "Image published: $IMAGE" >> $GITHUB_STEP_SUMMARY
+      - name: Attach the model and its reports to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tar czf model-${{ github.event.release.tag_name }}.tar.gz models/production reports
+          gh release upload ${{ github.event.release.tag_name }} model-${{ github.event.release.tag_name }}.tar.gz --clobber
