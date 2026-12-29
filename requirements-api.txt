@@ -1,7 +1,7 @@
 # light environment for the Docker image (serving only)
 # the model libraries are pinned: the saved model must load with the versions it was trained with
 numpy==1.26.4
-pandas==2.2.3
+pandas==3.1.2
 scikit-learn==1.5.2
 joblib==1.4.2
 PyYAML==6.0.2
