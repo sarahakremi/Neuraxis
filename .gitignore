@@ -10,3 +10,6 @@ reports/
 mlruns/
 data/new_samples.csv
 data/drifted_samples.csv
+
+# secrets
+.env

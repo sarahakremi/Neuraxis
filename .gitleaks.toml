@@ -1,0 +1,7 @@
+# Gitleaks: scan the repository and its history for secrets (passwords, tokens, keys)
+[extend]
+useDefault = true
+
+[allowlist]
+description = "fake keys used by the automated tests and the example env file"
+paths = ['''tests/''', '''\.env\.example''']
